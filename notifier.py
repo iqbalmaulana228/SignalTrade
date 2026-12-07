@@ -34,7 +34,17 @@ def send_telegram(text: str) -> bool:
 
 
 def format_idr(value: float) -> str:
-    return "Rp " + f"{value:,.0f}".replace(",", ".")
+    amount = float(value)
+    if abs(amount) >= 1:
+        rendered = f"{amount:,.0f}"
+    else:
+        rendered = f"{amount:.8f}".rstrip("0").rstrip(".")
+    return "Rp " + rendered.replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def _pair_label(symbol: str) -> str:
+    value = str(symbol).upper()
+    return f"{value[:-3]}/IDR" if value.endswith("IDR") else value
 
 
 def _num(value: float, digits: int = 1) -> str:
@@ -48,7 +58,7 @@ def _signed_pct(value: float) -> str:
 def format_signal(d: dict) -> str:
     price = d["price"]
     lines = [
-        f"SINYAL BUY: {d['symbol']}",
+        f"SINYAL BUY: {_pair_label(d['symbol'])}",
         f"Harga referensi: {format_idr(price)} (bar {d['bar_time'][:16].replace('T', ' ')} WIB)",
         "",
     ]

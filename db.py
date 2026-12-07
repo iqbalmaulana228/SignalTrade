@@ -91,11 +91,18 @@ def init_db() -> None:
             if column not in existing:
                 conn.execute(f"ALTER TABLE signals ADD COLUMN {column} {col_type}")
 
+        allowed = tuple(settings.allowed_pairs)
+        if allowed:
+            placeholders = ",".join("?" for _ in allowed)
+            conn.execute(f"DELETE FROM watchlist WHERE symbol NOT IN ({placeholders})", allowed)
+            conn.execute(f"DELETE FROM snapshots WHERE symbol NOT IN ({placeholders})", allowed)
+
         count = conn.execute("SELECT COUNT(*) FROM watchlist").fetchone()[0]
         if count == 0:
+            defaults = [s for s in settings.default_watchlist if s in set(allowed)]
             conn.executemany(
                 "INSERT OR IGNORE INTO watchlist(symbol, active, added_at) VALUES (?, 1, ?)",
-                [(s, _now()) for s in settings.default_watchlist],
+                [(s, _now()) for s in defaults],
             )
 
 
@@ -193,7 +200,9 @@ def open_tracked_signals() -> list[dict]:
             """SELECT * FROM signals
                WHERE status IN ('open', 'tp1')
                  AND stop_loss IS NOT NULL AND tp1 IS NOT NULL AND tp2 IS NOT NULL
-               ORDER BY id"""
+                 AND symbol IN (""" + ",".join("?" for _ in settings.allowed_pairs) + """)
+               ORDER BY id""",
+            tuple(settings.allowed_pairs),
         ).fetchall()
     return [{**dict(r), "tp1_hit": bool(r["tp1_hit"])} for r in rows]
 

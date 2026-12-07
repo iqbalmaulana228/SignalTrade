@@ -35,12 +35,12 @@ button{min-height:38px;padding:8px 13px;border:1px solid #d7dee8;border-radius:8
 </header>
 <main class="page-shell">
   <section class="page-heading" id="overview" aria-labelledby="page-title">
-    <div><div class="eyebrow">Market overview</div><h1 id="page-title">Dashboard pasar</h1><p class="page-subtitle">Pantau scanner, watchlist, dan kesiapan koneksi exchange dari satu tempat.</p></div>
-    <div class="heading-actions"><label class="force-label"><input type="checkbox" id="chkForce"> Paksa scan di luar jam bursa</label><button class="primary" id="btnScan" type="button">Scan sekarang</button></div>
+    <div><div class="eyebrow">Crypto market overview</div><h1 id="page-title">Crypto Dashboard</h1><p class="page-subtitle">Scanner spot Indodax, watchlist pair IDR, dan kesiapan koneksi exchange.</p></div>
+    <div class="heading-actions"><span class="panel-tag">Pasar aktif 24/7</span><button class="primary" id="btnScan" type="button">Scan sekarang</button></div>
   </section>
   <div id="msg" role="status" aria-live="polite"></div>
   <section class="metrics" aria-label="Ringkasan operasional">
-    <div class="metric"><div class="label">Jam bursa BEI</div><div class="value" id="marketOpen">-</div></div>
+    <div class="metric"><div class="label">Market status</div><div class="value" id="marketOpen">-</div></div>
     <div class="metric"><div class="label">Scan terakhir</div><div class="value" id="lastScan">-</div></div>
     <div class="metric"><div class="label">Scan berikutnya</div><div class="value" id="nextScan">-</div></div>
     <div class="metric"><div class="label">Telegram</div><div class="value" id="tg">-</div></div>
@@ -48,13 +48,13 @@ button{min-height:38px;padding:8px 13px;border:1px solid #d7dee8;border-radius:8
   <div class="content-grid">
     <div>
       <section class="panel" id="watchlist" aria-labelledby="watchlist-title">
-        <div class="panel-header"><div><h2 id="watchlist-title">Watchlist saham BEI</h2><p class="panel-description">Simbol yang diproses oleh scanner saham saat ini.</p></div><span class="panel-tag">Signal scanner</span></div>
-        <form class="form-row" id="addForm"><div class="field"><label for="symbolInput">Kode saham</label><input type="text" id="symbolInput" placeholder="Contoh: BBCA" maxlength="12" required autocomplete="off"></div><button type="submit">Tambah simbol</button></form>
-        <div class="table-wrap"><table><thead><tr><th scope="col">Aktif</th><th scope="col">Simbol</th><th scope="col">Harga</th><th scope="col">RSI</th><th scope="col">Volume</th><th scope="col">EMA</th><th scope="col">Status</th><th scope="col">Aksi</th></tr></thead><tbody id="watchBody"></tbody></table></div>
+        <div class="panel-header"><div><h2 id="watchlist-title">Crypto Watchlist</h2><p class="panel-description">Pair spot IDR yang diproses oleh scanner Indodax.</p></div><span class="panel-tag">Signal scanner</span></div>
+        <form class="form-row" id="addForm"><div class="field"><label for="symbolInput">Pair Indodax</label><input type="text" id="symbolInput" placeholder="Contoh: BTC/IDR" maxlength="20" required autocomplete="off"></div><button type="submit">Tambah pair</button></form>
+        <div class="table-wrap"><table><thead><tr><th scope="col">Aktif</th><th scope="col">Pair</th><th scope="col">Harga (IDR)</th><th scope="col">RSI</th><th scope="col">Volume / MA20</th><th scope="col">EMA trend</th><th scope="col">Status</th><th scope="col">Aksi</th></tr></thead><tbody id="watchBody"></tbody></table></div>
       </section>
       <section class="panel" id="signals" aria-labelledby="signals-title">
         <div class="panel-header"><div><h2 id="signals-title">Sinyal terbaru</h2><p class="panel-description">Level entry, target, cut loss, dan status sinyal tersimpan.</p></div><span class="panel-tag">Maks. 50 data</span></div>
-        <div class="table-wrap"><table><thead><tr><th scope="col">Waktu candle</th><th scope="col">Simbol</th><th scope="col">Range beli</th><th scope="col">TP1</th><th scope="col">TP2</th><th scope="col">CL</th><th scope="col">RSI</th><th scope="col">Volume</th><th scope="col">Alasan</th><th scope="col">Status</th><th scope="col">Telegram</th></tr></thead><tbody id="sigBody"></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th scope="col">Waktu candle</th><th scope="col">Pair</th><th scope="col">Entry Range</th><th scope="col">TP1</th><th scope="col">TP2</th><th scope="col">Stop Loss</th><th scope="col">RSI</th><th scope="col">Volume</th><th scope="col">Alasan</th><th scope="col">Status</th><th scope="col">Telegram</th></tr></thead><tbody id="sigBody"></tbody></table></div>
       </section>
     </div>
     <aside class="panel" id="exchange" aria-labelledby="exchange-title">
@@ -76,12 +76,14 @@ button{min-height:38px;padding:8px 13px;border:1px solid #d7dee8;border-radius:8
 const q = new URLSearchParams(location.search);
 if (q.get("token")) sessionStorage.setItem("dashToken", q.get("token"));
 const TOKEN = sessionStorage.getItem("dashToken") || "";
-const idr = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 });
+const idr = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 8 });
 const $ = (id) => document.getElementById(id);
 const STATUS_LABEL = {
   open: "terbuka", tp1: "TP1 tercapai", tp2: "TP2 tercapai", cl: "CL kena", expired: "ditutup otomatis",
 };
 const STATUS_CLASS = { open: "muted", tp1: "buy", tp2: "buy", cl: "closed", expired: "muted" };
+
+function pairLabel(value) { return value && value.endsWith("IDR") ? value.slice(0, -3) + "/IDR" : value; }
 
 function fmt(v, digits = 1) {
   return (v === null || v === undefined || Number.isNaN(v)) ? "-" : Number(v).toFixed(digits);
@@ -130,8 +132,8 @@ async function loadIndodaxPreflight() {
 async function loadStatus() {
   const s = await api("/api/status");
   const open = $("marketOpen");
-  open.textContent = s.market_open ? "Buka" : "Tutup";
-  open.className = "value " + (s.market_open ? "open" : "closed");
+  open.textContent = s.market_24_7 ? "Aktif 24/7" : "Tidak tersedia";
+  open.className = "value " + (s.market_24_7 ? "open" : "closed");
 
   $("lastScan").textContent = s.last_scan ? shortTime(s.last_scan.finished_at) : "belum ada";
   $("nextScan").textContent = s.scheduler_enabled ? shortTime(s.next_scan) : "scheduler mati";
@@ -158,7 +160,7 @@ async function loadWatchlist() {
     tdActive.appendChild(chk);
     tr.appendChild(tdActive);
 
-    const sym = cell(it.symbol);
+    const sym = cell(pairLabel(it.symbol));
     sym.style.fontWeight = "600";
     tr.appendChild(sym);
 
@@ -174,7 +176,7 @@ async function loadWatchlist() {
     if (snap.error) {
       tr.appendChild(cell(snap.error, "muted"));
     } else if (snap.is_buy) {
-      tr.appendChild(cell("SINYAL BELI", "buy"));
+      tr.appendChild(cell("SINYAL BUY", "buy"));
     } else {
       tr.appendChild(cell(it.active ? "menunggu" : "nonaktif", "muted"));
     }
@@ -191,7 +193,7 @@ async function loadWatchlist() {
   }
   if (items.length === 0) {
     const tr = document.createElement("tr");
-    tr.appendChild(cell("Watchlist kosong. Tambahkan kode saham di atas.", "muted"));
+    tr.appendChild(cell("Watchlist kosong. Tambahkan pair Indodax di atas.", "muted"));
     body.appendChild(tr);
   }
 }
@@ -204,7 +206,7 @@ async function loadSignals() {
   for (const s of rows) {
     const tr = document.createElement("tr");
     tr.appendChild(cell(shortTime(s.bar_time)));
-    tr.appendChild(cell(s.symbol, "buy"));
+    tr.appendChild(cell(pairLabel(s.symbol), "buy"));
     tr.appendChild(cell(s.entry_low != null ? `${idr.format(s.entry_low)} - ${idr.format(s.entry_high)}` : "-"));
     tr.appendChild(cell(s.tp1 != null ? idr.format(s.tp1) : "-", "buy"));
     tr.appendChild(cell(s.tp2 != null ? idr.format(s.tp2) : "-", "buy"));
@@ -237,7 +239,7 @@ async function toggleActive(symbol, active, checkbox) {
       method: "PATCH",
       body: JSON.stringify({ active }),
     });
-    say(`${symbol} ${active ? "diaktifkan" : "dinonaktifkan"} untuk scan.`);
+    say(`${pairLabel(symbol)} ${active ? "diaktifkan" : "dinonaktifkan"} untuk scan.`);
     await loadWatchlist();
   } catch (err) {
     checkbox.checked = !active;
@@ -249,7 +251,7 @@ async function removeSymbol(symbol) {
   if (!confirm(`Hapus ${symbol} dari watchlist?`)) return;
   try {
     await api(`/api/watchlist/${encodeURIComponent(symbol)}`, { method: "DELETE" });
-    say(`${symbol} dihapus dari watchlist.`);
+    say(`${pairLabel(symbol)} dihapus dari watchlist.`);
     await loadWatchlist();
   } catch (err) {
     say(err.message, true);
@@ -262,7 +264,7 @@ $("addForm").addEventListener("submit", async (e) => {
   try {
     await api("/api/watchlist", { method: "POST", body: JSON.stringify({ symbol }) });
     $("symbolInput").value = "";
-    say(`${symbol} ditambahkan ke watchlist.`);
+    say(`${pairLabel(symbol)} ditambahkan ke watchlist.`);
     await loadWatchlist();
   } catch (err) {
     say(err.message, true);
@@ -270,15 +272,15 @@ $("addForm").addEventListener("submit", async (e) => {
 });
 
 $("btnScan").addEventListener("click", async () => {
-  const force = $("chkForce").checked;
+  
   $("btnScan").disabled = true;
   say("Scan berjalan...");
   try {
-    const r = await api(`/api/scan?force=${force}`, { method: "POST" });
+    const r = await api("/api/scan", { method: "POST" });
     if (r.status === "skipped") {
       say(`Scan dilewati: ${r.reason}.`, true);
     } else {
-      say(`Scan selesai: ${r.symbols_scanned} saham, ${r.signals_found} sinyal baru, ${r.errors.length} error.`);
+      say(`Scan selesai: ${r.pairs_scanned} pair, ${r.signals_found} sinyal baru, ${r.errors.length} error.`);
     }
     await refreshAll();
   } catch (err) {

@@ -7,9 +7,9 @@ Aturan sinyal beli (semua harus terpenuhi di bar tertutup):
   1. EMA cepat (9) memotong ke atas EMA lambat (21)  -> golden cross
   2. RSI(14) berada di rentang rsi_min..rsi_max       -> belum overbought
   3. Volume bar >= volume_multiplier x rata-rata 20 bar sebelumnya
-  4. Rencana valid: CL < range beli < TP1 < TP2 setelah dibulatkan ke tick BEI
+  4. Rencana valid: CL < range beli < TP1 < TP2 setelah dibulatkan ke presisi harga crypto
 
-Rencana (berbasis ATR, lalu dibulatkan ke tick size BEI):
+Rencana (berbasis ATR, lalu dibulatkan ke presisi harga):
   Range beli = harga sinyal - 0,3 ATR  s.d.  harga sinyal + 0,2 ATR
   CL         = harga sinyal - 1,5 ATR
   TP1        = harga sinyal + 1,5 x risiko   (risiko = harga sinyal - CL)
@@ -63,24 +63,11 @@ def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
 MIN_BARS = max(settings.ema_slow, settings.rsi_period, settings.volume_lookback, settings.atr_period) + 5
 
 
-# ---------- tick size BEI ----------
+# ---------- presisi harga ----------
 
-def idx_tick(price: float) -> int:
-    """Fraksi harga (tick size) saham BEI."""
-    if price < 200:
-        return 1
-    if price < 500:
-        return 2
-    if price < 2000:
-        return 5
-    if price < 5000:
-        return 10
-    return 25
-
-
-def snap_to_tick(price: float) -> float:
-    tick = idx_tick(price)
-    return float(round(price / tick) * tick)
+def normalize_price(price: float) -> float:
+    """Batasi artefak floating-point tanpa mengasumsikan tick size exchange."""
+    return float(round(price, 8))
 
 
 # ---------- rencana trading ----------
@@ -89,17 +76,17 @@ def build_plan(close: float, atr_value: float) -> dict | None:
     """Range beli, CL, TP1, dan TP2 untuk harga sinyal tertentu.
 
     Mengembalikan None jika ATR tidak valid atau level hasil pembulatan
-    tidak berurutan (misalnya ATR terlalu kecil dibanding tick size).
+    tidak berurutan setelah normalisasi presisi harga.
     """
     if not (np.isfinite(close) and np.isfinite(atr_value)) or atr_value <= 0:
         return None
 
-    entry_low = snap_to_tick(close - settings.entry_below_atr * atr_value)
-    entry_high = snap_to_tick(close + settings.entry_above_atr * atr_value)
-    stop = snap_to_tick(close - settings.stop_atr_mult * atr_value)
+    entry_low = normalize_price(close - settings.entry_below_atr * atr_value)
+    entry_high = normalize_price(close + settings.entry_above_atr * atr_value)
+    stop = normalize_price(close - settings.stop_atr_mult * atr_value)
     risk = close - stop
-    tp1 = snap_to_tick(close + settings.tp1_rr * risk)
-    tp2 = snap_to_tick(close + settings.tp2_rr * risk)
+    tp1 = normalize_price(close + settings.tp1_rr * risk)
+    tp2 = normalize_price(close + settings.tp2_rr * risk)
 
     if risk <= 0 or not (stop < entry_low <= entry_high < tp1 < tp2):
         return None

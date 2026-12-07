@@ -36,11 +36,11 @@ def test_scan_sends_signal_once_then_cooldown(monkeypatch):
 
     first = scanner.run_scan(force=True)
     assert first["status"] == "ok"
-    assert [m for m in sent if f"SINYAL BELI: {symbol}" in m]
+    assert [m for m in sent if f"SINYAL BUY: {symbol}" in m]
 
     sent.clear()
     scanner.run_scan(force=True)  # masih dalam cooldown, tidak boleh kirim lagi
-    assert not [m for m in sent if f"SINYAL BELI: {symbol}" in m]
+    assert not [m for m in sent if f"SINYAL BUY: {symbol}" in m]
 
     snap = db.all_snapshots()[symbol]
     assert snap["is_buy"] is True
@@ -48,10 +48,10 @@ def test_scan_sends_signal_once_then_cooldown(monkeypatch):
     db.remove_symbol(symbol)
 
 
-def test_scan_skips_when_market_closed(monkeypatch):
-    monkeypatch.setattr(scanner, "is_market_open", lambda: False)
+def test_scanner_uses_crypto_pair_counts(monkeypatch):
+    monkeypatch.setattr(scanner, "_scan", lambda: {"status": "ok", "pairs_scanned": 2})
     result = scanner.run_scan(force=False)
-    assert result["status"] == "skipped"
+    assert result == {"status": "ok", "pairs_scanned": 2}
 
 
 def test_fetch_error_does_not_stop_scan(monkeypatch):
@@ -73,13 +73,15 @@ def test_fetch_error_does_not_stop_scan(monkeypatch):
 
 def test_format_helpers():
     assert format_idr(9875) == "Rp 9.875"
+    assert format_idr(1.25) == "Rp 1,25"
+    assert format_idr(0.00000012) == "Rp 0,00000012"
     text = format_signal(
         {
-            "symbol": "BBCA",
+            "symbol": "BTCIDR",
             "price": 9875,
             "bar_time": "2026-12-07T10:05+07:00",
             "reasons": ["EMA9 memotong ke atas EMA21"],
         }
     )
-    assert "SINYAL BELI: BBCA" in text
+    assert "SINYAL BUY: BTC/IDR" in text
     assert "(bar 2026-12-07 10:05 WIB)" in text

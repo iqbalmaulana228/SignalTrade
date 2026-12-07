@@ -157,7 +157,11 @@ def market_candles(
             detail="Market data Indodax sedang tidak tersedia. Coba perbarui chart beberapa saat lagi.",
         ) from exc
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        logging.getLogger("market").warning("Respons candle Indodax tidak valid untuk %s: %s", symbol, exc)
+        raise HTTPException(
+            status_code=502,
+            detail="Respons candle Indodax tidak valid. Coba perbarui chart beberapa saat lagi.",
+        ) from exc
 
     candles = []
     for timestamp, row in frame.tail(safe_limit).iterrows():

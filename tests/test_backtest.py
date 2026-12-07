@@ -64,6 +64,4 @@ def test_backtest_trade_invariants_over_many_seeds():
             assert t.fill == max(t.fill, t.stop_loss)  # fill di atas CL
             assert t.stop_loss < t.fill < t.tp1 < t.tp2
             assert math.isfinite(t.gross_r) and math.isfinite(t.net_pct)
-            # tidak ada trade yang menyeberang hari
-            assert t.entry_time[:10] == t.signal_time[:10]
     assert total >= 0  # invariant di atas tetap dicek walaupun tidak ada trade

@@ -78,7 +78,7 @@ def test_signal_message_contains_levels():
             "reasons": ["EMA9 memotong ke atas EMA21"],
         }
     )
-    assert "SINYAL BUY: BTCIDR" in text
+    assert "SINYAL BUY: BTC/IDR" in text
     assert "Range beli : Rp 9.970 - Rp 10.020" in text
     assert "TP1" in text and "TP2" in text and "CL" in text
     assert "R/R 1:1,5" in text

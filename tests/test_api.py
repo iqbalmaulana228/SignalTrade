@@ -5,26 +5,32 @@ from main import app
 
 def test_status_and_watchlist_flow():
     with TestClient(app) as client:
-        r = client.get("/api/status")
-        assert r.status_code == 200
-        assert r.json()["market_24_7"] is True\n        assert r.json()["exchange"] == "Indodax"
+        response = client.get("/api/status")
+        assert response.status_code == 200
+        assert response.json()["market_24_7"] is True
+        assert response.json()["exchange"] == "Indodax"
 
-        r = client.post("/api/watchlist", json={"symbol": "BTC/IDR"})
-        assert r.status_code == 201
-        assert r.json()["symbol"] == "BTCIDR"
+        market = client.get("/api/market")
+        assert market.status_code == 200
+        assert "BTCIDR" in market.json()["allowed_pairs"]
+        assert market.json()["data_source"] == "Indodax Public Market API"
 
-        r = client.post("/api/watchlist", json={"symbol": "B1-X!"})
-        assert r.status_code == 400
+        response = client.post("/api/watchlist", json={"symbol": "BTC/IDR"})
+        assert response.status_code == 201
+        assert response.json()["symbol"] == "BTCIDR"
 
-        r = client.patch("/api/watchlist/BTCIDR", json={"active": False})
-        assert r.status_code == 200
-        assert r.json()["active"] is False
+        response = client.post("/api/watchlist", json={"symbol": "B1-X!"})
+        assert response.status_code == 400
 
-        r = client.patch("/api/watchlist/NOTEXIST", json={"active": True})
-        assert r.status_code == 400
+        response = client.patch("/api/watchlist/BTCIDR", json={"active": False})
+        assert response.status_code == 200
+        assert response.json()["active"] is False
 
-        r = client.delete("/api/watchlist/BTCIDR")
-        assert r.status_code == 200
+        response = client.patch("/api/watchlist/NOTEXIST", json={"active": True})
+        assert response.status_code == 400
+
+        response = client.delete("/api/watchlist/BTCIDR")
+        assert response.status_code == 200
 
 
 def test_trading_preflight_fails_closed_without_live_executor():
@@ -46,7 +52,8 @@ def test_trading_connection_requires_dashboard_token_configuration():
 
 def test_index_page_served():
     with TestClient(app) as client:
-        r = client.get("/")
-        assert r.status_code == 200
-        assert "SignalTrade" in r.text
-        assert "Crypto Dashboard" in r.text and "Watchlist saham BEI" not in r.text
+        response = client.get("/")
+        assert response.status_code == 200
+        assert "SignalTrade" in response.text
+        assert "Crypto Dashboard" in response.text
+        assert "Watchlist saham BEI" not in response.text

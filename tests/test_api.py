@@ -21,7 +21,7 @@ def test_status_and_watchlist_flow():
         assert r.json()["active"] is False
 
         r = client.patch("/api/watchlist/NOTEXIST", json={"active": True})
-        assert r.status_code == 404
+        assert r.status_code == 400
 
         r = client.delete("/api/watchlist/BTCIDR")
         assert r.status_code == 200

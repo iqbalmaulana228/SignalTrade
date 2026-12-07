@@ -4,13 +4,11 @@ import db
 from market import WIB, is_market_open
 
 
-def test_market_hours():
-    assert is_market_open(datetime(2026, 12, 7, 10, 0, tzinfo=WIB))      # Senin, sesi 1
-    assert not is_market_open(datetime(2026, 12, 7, 12, 30, tzinfo=WIB)) # jeda siang
-    assert is_market_open(datetime(2026, 12, 7, 13, 30, tzinfo=WIB))     # sesi 2 mulai
-    assert not is_market_open(datetime(2026, 12, 7, 16, 0, tzinfo=WIB))  # tutup
-    assert not is_market_open(datetime(2026, 12, 7, 8, 59, tzinfo=WIB))  # belum buka
-    assert not is_market_open(datetime(2026, 12, 5, 10, 0, tzinfo=WIB))  # Sabtu
+def test_crypto_market_is_open_24_7():
+    assert is_market_open(datetime(2026, 12, 7, 10, 0, tzinfo=WIB))
+    assert is_market_open(datetime(2026, 12, 7, 12, 30, tzinfo=WIB))
+    assert is_market_open(datetime(2026, 12, 7, 23, 59, tzinfo=WIB))
+    assert is_market_open(datetime(2026, 12, 5, 10, 0, tzinfo=WIB))
 
 
 def test_watchlist_crud():

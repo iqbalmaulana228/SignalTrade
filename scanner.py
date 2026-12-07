@@ -9,7 +9,7 @@ import db
 import tracker
 from config import settings
 from data import fetch_bars
-from market import is_market_open, now_wib
+from market import now_wib
 from notifier import format_signal, send_telegram
 from strategy import evaluate
 
@@ -18,8 +18,8 @@ _lock = threading.Lock()  # cegah dua scan jalan bersamaan (jadwal + tombol dash
 
 
 def _bar_getter() -> Callable[[str], pd.DataFrame]:
-    """Kembalikan fungsi yang mengambil data per saham dan menyimpannya dalam cache,
-    supaya satu saham tidak diambil dua kali dalam satu scan."""
+    """Kembalikan fungsi yang mengambil data per pair dan menyimpannya dalam cache,
+    supaya satu pair tidak diambil dua kali dalam satu scan."""
     cache: dict[str, pd.DataFrame] = {}
 
     def get_bars(symbol: str) -> pd.DataFrame:
@@ -31,12 +31,10 @@ def _bar_getter() -> Callable[[str], pd.DataFrame]:
 
 
 def run_scan(force: bool = False) -> dict:
-    """Scan semua saham aktif di watchlist dan pantau sinyal yang masih terbuka.
+    """Scan semua pair aktif di watchlist dan pantau sinyal yang masih terbuka.
 
-    force=True melewati pengecekan jam bursa (berguna untuk tes).
+    Parameter force dipertahankan untuk kompatibilitas; market crypto selalu aktif.
     """
-    if not force and not is_market_open():
-        return {"status": "skipped", "reason": "Bursa sedang tutup"}
     if not _lock.acquire(blocking=False):
         return {"status": "skipped", "reason": "Scan lain sedang berjalan"}
     try:
@@ -70,7 +68,7 @@ def _scan() -> dict:
                 log.info("SINYAL BELI %s @ %.0f", symbol, ev.price)
                 if send_telegram(format_signal(ev.to_dict())):
                     db.mark_signal_sent(signal_id)
-        except Exception as exc:  # satu saham gagal tidak menghentikan scan lain
+        except Exception as exc:  # satu pair gagal tidak menghentikan scan lain
             log.exception("Scan %s gagal", symbol)
             errors.append(f"{symbol}: {exc}")
 
@@ -78,11 +76,11 @@ def _scan() -> dict:
 
     finished = now_wib()
     db.log_scan_run(started, finished, len(symbols), found, errors)
-    log.info("Scan selesai: %d saham, %d sinyal baru, %d event TP/CL, %d error",
+    log.info("Scan selesai: %d pair, %d sinyal baru, %d event TP/CL, %d error",
              len(symbols), found, len(tracked), len(errors))
     return {
         "status": "ok",
-        "symbols_scanned": len(symbols),
+        "pairs_scanned": len(symbols),
         "signals_found": found,
         "tracker_events": len(tracked),
         "errors": errors,
@@ -97,9 +95,3 @@ def _track(get_bars) -> list[dict]:
         return []
 
 
-def close_session() -> dict:
-    """Dijalankan sekali setelah bursa tutup (16.01 WIB). Menutup sinyal yang masih terbuka
-    sesuai aturan akhir sesi, lalu mengirim notifikasinya."""
-    events = _track(_bar_getter())
-    log.info("Penutupan sesi: %d event", len(events))
-    return {"status": "ok", "events": events}

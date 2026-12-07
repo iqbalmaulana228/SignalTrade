@@ -49,7 +49,7 @@ def _check_one(sig: dict, df: pd.DataFrame, notify, now: datetime) -> list[dict]
     events: list[dict] = []
 
     if df is not None and len(df) > 1:
-        closed = df.iloc[:-1]  # bar terakhir mashh berjalan, lewati
+        closed = df.iloc[:-1]  # bar terakhir masih berjalan, lewati
         later = closed[(closed.index > signal_bar) & (closed.index.date == signal_bar.date())]
 
         for ts, bar in later.iterrows():
@@ -102,7 +102,7 @@ def _msg_tp2(sig: dict, ts) -> str:
     return (
         f"TP2 TERCAPAI: {sig['symbol']}\n"
         f"Harga menyentuh {format_idr(sig['tp2'])} pada bar {_hm(ts)} WIB.\n"
-        f"Sinyal dituup. Jual sisa posisi sesuai rencana."
+        f"Sinyal ditutup. Jual sisa posisi sesuai rencana."
     )
 
 

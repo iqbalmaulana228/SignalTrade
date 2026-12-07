@@ -35,25 +35,20 @@ class Settings:
     # Penyimpanan SQLite
     db_path: str = _env("DB_PATH", str(BASE_DIR / "bot.db"))
 
-    # Jadwal scan
+    # Interval scan berjalan sepanjang hari, 7 hari per minggu
     scheduler_enabled: bool = _env_bool("SCHEDULER_ENABLED", True)
     scan_interval_minutes: int = int(_env("SCAN_INTERVAL_MINUTES", "5"))
     bar_interval: str = _env("BAR_INTERVAL", "5m")
     lookback_period: str = _env("LOOKBACK_PERIOD", "5d")
     signal_cooldown_minutes: int = int(_env("SIGNAL_COOLDOWN_MINUTES", "60"))
 
-    # Watchlist awal (hanya dipakai saat tabel watchlist masih kosong)
+    # Watchlist awal pasangan spot Indodax (hanya saat tabel masih kosong)
     default_watchlist: tuple[str, ...] = _env_list(
-        "DEFAULT_WATCHLIST", "BBCA,BBRI,BMRI,TLKM,ASII,ANTM,ADRO"
+        "DEFAULT_WATCHLIST", "BTCIDR,ETHIDR,SOLIDR"
     )
 
     # Dashboard: kosongkan jika hanya dipakai di localhost
     dashboard_token: str = _env("DASHBOARD_TOKEN")
-
-    # Libur bursa tambahan, format YYYY-MM-DD dipisah koma
-    extra_holidays: tuple[str, ...] = tuple(
-        s.strip() for s in _env("EXTRA_HOLIDAYS").split(",") if s.strip()
-    )
 
     # Parameter strategi
     ema_fast: int = 9
@@ -80,7 +75,7 @@ class Settings:
     risk_budget_idr: int = int(_env("RISK_BUDGET_IDR", "5000"))
     max_daily_loss_idr: int = int(_env("MAX_DAILY_LOSS_IDR", "20000"))
     max_open_positions: int = int(_env("MAX_OPEN_POSITIONS", "2"))
-    allowed_pairs: tuple[str, ...] = _env_list("ALLOWED_PAIRS", "BTCIDR,ETHIDR")
+    allowed_pairs: tuple[str, ...] = _env_list("ALLOWED_PAIRS", "BTCIDR,ETHIDR,SOLIDR")
     auto_trade_enabled: bool = _env_bool("AUTO_TRADE_ENABLED", False)
     trading_mode: str = _env("TRADING_MODE", "paper").lower()
 

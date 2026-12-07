@@ -15,6 +15,21 @@ Aplikasi pemindai saham Bursa Efek Indonesia berbasis Python. SignalTrade membac
 
 ---
 
+
+## Indodax dan Auto Trading
+
+SignalTrade awalnya merupakan scanner saham BEI. Fondasi integrasi Indodax Trade API 2.0 ditambahkan pada branch auto-trading: signed request HMAC-SHA256, pembacaan account, pembuatan dan pembatalan spot order, validasi signal, sizing berdasarkan batas nominal dan anggaran risiko, serta endpoint pemeriksaan koneksi.
+
+**Status implementasi:** ini belum merupakan auto-trading live end-to-end. Integrasi market WebSocket/candle builder, persistent order lifecycle, partial fill, TP1/TP2, cut loss, restart recovery, rekonsiliasi posisi, dan pengujian live belum selesai. Default tetap PAPER dan Auto Trade OFF. Jangan menganggap tombol tes koneksi sebagai otorisasi order.
+
+Dokumentasi persiapan, permission API, batas risiko, dan tahapan uji ada di [docs/AUTO_TRADING.md](docs/AUTO_TRADING.md).
+
+Endpoint fondasi:
+- GET /api/trading/preflight: daftar blocker konfigurasi live.
+- POST /api/trading/test-connection: membaca account dan permission API; tidak membuat order.
+
+API key harus berupa TAPIv2 khusus dengan permission Reading dan Spot Trading. Jangan memberikan permission withdrawal. API secret hanya disimpan di .env.
+
 ## Ikhtisar
 
 SignalTrade menjalankan pemindaian watchlist secara berkala selama jam bursa. Dashboard FastAPI menyediakan kontrol watchlist dan ringkasan status, sedangkan modul backtest menguji aturan strategi pada data historis.

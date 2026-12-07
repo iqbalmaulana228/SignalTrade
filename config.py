@@ -72,5 +72,17 @@ class Settings:
     tp1_rr: float = 1.5           # TP1 = harga sinyal + 1,5 x risiko
     tp2_rr: float = 3.0           # TP2 = harga sinyal + 3 x risiko (risiko = harga - CL)
 
+    # Indodax Trade API 2.0. Never expose these credentials to the browser.
+    indodax_api_key: str = _env("INDODAX_API_KEY")
+    indodax_secret_key: str = _env("INDODAX_SECRET_KEY")
+    indodax_base_url: str = _env("INDODAX_BASE_URL", "https://api.indodax.com")
+    max_order_idr: int = int(_env("MAX_ORDER_IDR", "100000"))
+    risk_budget_idr: int = int(_env("RISK_BUDGET_IDR", "5000"))
+    max_daily_loss_idr: int = int(_env("MAX_DAILY_LOSS_IDR", "20000"))
+    max_open_positions: int = int(_env("MAX_OPEN_POSITIONS", "2"))
+    allowed_pairs: tuple[str, ...] = _env_list("ALLOWED_PAIRS", "BTCIDR,ETHIDR")
+    auto_trade_enabled: bool = _env_bool("AUTO_TRADE_ENABLED", False)
+    trading_mode: str = _env("TRADING_MODE", "paper").lower()
+
 
 settings = Settings()

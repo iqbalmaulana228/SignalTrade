@@ -20,12 +20,15 @@ import db
 from config import settings
 from market import is_market_open, now_wib
 from notifier import send_telegram, telegram_configured
+from indodax_v2 import IndodaxApiError, IndodaxClient
+from execution_policy import live_trading_blockers
 from scanner import close_session, run_scan
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 BASE_DIR = Path(__file__).resolve().parent
 SYMBOL_RE = re.compile(r"^[A-Z]{3,5}$")
 scheduler = BackgroundScheduler(timezone="Asia/Jakarta")
+indodax_last_test: dict | None = None
 
 
 @asynccontextmanager
@@ -137,7 +140,91 @@ def scan_now(force: bool = False):
     return run_scan(force=force)
 
 
+
+def _require_dashboard_secret_for_trading() -> None:
+    if not settings.dashboard_token:
+        raise HTTPException(
+            status_code=503,
+            detail="Atur DASHBOARD_TOKEN sebelum menggunakan endpoint akun trading.",
+        )
+
+
+@api.get("/trading/preflight")
+def trading_preflight():
+    last = indodax_last_test or {}
+    blockers = live_trading_blockers(
+        api_key_configured=bool(settings.indodax_api_key),
+        secret_configured=bool(settings.indodax_secret_key),
+        dashboard_token_configured=bool(settings.dashboard_token),
+        exchange_connection_tested=bool(last.get("connected")),
+        can_trade=bool(last.get("can_trade")),
+        can_withdraw=bool(last.get("can_withdraw")),
+        can_withdraw_fiat=bool(last.get("can_withdraw_fiat")),
+        max_order_idr=settings.max_order_idr,
+        risk_budget_idr=settings.risk_budget_idr,
+        max_daily_loss_idr=settings.max_daily_loss_idr,
+        max_open_positions=settings.max_open_positions,
+        end_to_end_executor_ready=False,
+    )
+    return {
+        "exchange": "Indodax",
+        "mode": settings.trading_mode,
+        "auto_trade_enabled": False,
+        "api_credentials_configured": bool(settings.indodax_api_key and settings.indodax_secret_key),
+        "exchange_connection_tested": bool(last.get("connected")),
+        "live_execution_ready": False,
+        "blockers": blockers,
+    }
+
+
+@api.post("/trading/test-connection")
+def trading_test_connection():
+    global indodax_last_test
+    _require_dashboard_secret_for_trading()
+    if not settings.indodax_api_key or not settings.indodax_secret_key:
+        raise HTTPException(
+            status_code=400,
+            detail="Isi INDODAX_API_KEY dan INDODAX_SECRET_KEY pada .env terlebih dahulu.",
+        )
+    try:
+        account = IndodaxClient(
+            settings.indodax_api_key,
+            settings.indodax_secret_key,
+            base_url=settings.indodax_base_url,
+        ).get_account()
+    except (IndodaxApiError, ValueError):
+        indodax_last_test = None
+        logging.getLogger("trading").exception("Tes koneksi Indodax gagal")
+        raise HTTPException(
+            status_code=502,
+            detail="Koneksi Indodax gagal. Periksa API key, secret, dan permission.",
+        )
+
+    indodax_last_test = {
+        "connected": True,
+        "can_trade": bool(account.get("canTrade", False)),
+        "can_withdraw": bool(account.get("canWithdraw", False)),
+        "can_withdraw_fiat": bool(account.get("canWithdrawFiat", False)),
+    }
+    balances = [
+        {
+            "asset": str(item.get("asset", "")),
+            "free": str(item.get("free", "0")),
+            "locked": str(item.get("locked", "0")),
+        }
+        for item in account.get("balances", [])
+        if isinstance(item, dict)
+    ]
+    return {
+        **indodax_last_test,
+        "balances": balances,
+        "live_execution_ready": False,
+        "message": "Koneksi berhasil. Belum ada order yang dibuat dan live execution masih terkunci.",
+    }
+
+
 @api.post("/telegram/test")
+
 def telegram_test():
     if not telegram_configured():
         raise HTTPException(status_code=400, detail="TELEGRAM_BOT_TOKEN atau TELEGRAM_CHAT_ID belum diisi di .env")
@@ -146,7 +233,7 @@ def telegram_test():
     return {"ok": True}
 
 
-app = FastAPI(title="Bot Sinyal Saham BEI", lifespan=lifespan)
+app = FastAPI(title="SignalTrade", lifespan=lifespan)
 app.include_router(api)
 
 

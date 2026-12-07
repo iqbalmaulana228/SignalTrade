@@ -35,8 +35,8 @@ def test_cooldown_blocks_repeat_signal():
         "ema_slow": 0.9,
         "reasons": ["tes"],
     }
-    assert not db.in_cooldow("CDTEST", 60)
+    assert not db.in_cooldown("CDTEST", 60)
     signal_id = db.save_signal(signal)
     assert signal_id > 0
     assert db.in_cooldown("CDTEST", 60)
-    assert not db.in_cooldow("CDTEST", 0)
+    assert not db.in_cooldown("CDTEST", 0)

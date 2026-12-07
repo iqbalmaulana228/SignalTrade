@@ -5,103 +5,73 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SignalTrade</title>
 <style>
-  :root {
-    --bg: #0f172a; --card: #1e293b; --text: #e2e8f0; --muted: #94a3b8;
-    --green: #22c55e; --red: #ef4444; --accent: #38bdf8; --border: #334155;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
-  header { padding: 16px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
-  h1 { font-size: 20px; margin: 0; }
-  main { padding: 24px; display: grid; gap: 20px; max-width: 1200px; margin: 0 auto; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-  .card, section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
-  section h2 { font-size: 16px; margin: 0 0 12px; }
-  .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
-  .value { font-size: 18px; margin-top: 4px; font-weight: 600; }
-  .open { color: var(--green); }
-  .closed { color: var(--red); }
-  .buy { color: var(--green); font-weight: 600; }
-  .muted { color: var(--muted); }
-  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
-  .table-wrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-  th { color: var(--muted); font-weight: 500; }
-  td.wrap { white-space: normal; min-width: 240px; }
-  button { background: var(--accent); color: #0f172a; border: 0; border-radius: 6px; padding: 8px 12px; cursor: pointer; font-weight: 600; }
-  button.danger { background: var(--red); color: #fff; }
-  button:disabled { opacity: .5; cursor: default; }
-  input[type=text] { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px; text-transform: uppercase; width: 180px; }
-  #msg { font-size: 14px; color: var(--muted); min-height: 1.2em; }
+:root{color-scheme:light;--page:#f5f7fa;--surface:#fff;--soft:#f8fafc;--ink:#182230;--strong:#101828;--muted:#667085;--line:#e5eaf0;--blue:#174ea6;--blue-dark:#123b7a;--blue-soft:#edf4ff;--green:#138a52;--red:#c43d4b;--red-soft:#fff0f1;--amber:#76520c;--amber-soft:#fff7e6;--radius:12px;--shadow:0 1px 2px rgba(16,24,40,.04),0 4px 14px rgba(16,24,40,.035)}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:84px}body{margin:0;background:var(--page);color:var(--ink);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}button,input{font:inherit}button,a,input[type=checkbox]{cursor:pointer}a{color:inherit;text-decoration:none}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(23,78,166,.28);outline-offset:2px}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:22px;min-height:66px;padding:0 clamp(16px,3vw,42px);background:rgba(255,255,255,.97);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:11px;min-width:190px}.brand-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--blue);color:#fff;font-size:15px;font-weight:800;letter-spacing:-.06em}.brand-name{display:block;color:var(--strong);font-size:17px;font-weight:750;letter-spacing:-.035em}.brand-caption{display:block;margin-top:-2px;color:var(--muted);font-size:11px}
+.primary-nav{display:flex;align-items:center;gap:25px;height:66px}.primary-nav a{display:inline-flex;align-items:center;height:100%;border-bottom:2px solid transparent;color:var(--muted);font-size:13px;font-weight:600}.primary-nav a:hover,.primary-nav a[aria-current=page]{border-color:var(--blue);color:var(--blue)}
+.top-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;min-width:210px}.connection-label{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--muted);font-size:12px;white-space:nowrap}
+button{min-height:38px;padding:8px 13px;border:1px solid #d7dee8;border-radius:8px;background:#fff;color:var(--ink);font-size:13px;font-weight:650;transition:background .15s,border-color .15s,transform .15s}button:hover:not(:disabled){background:#f7f9fc;border-color:#b9c6d8}button:active:not(:disabled){transform:translateY(1px)}button:disabled{opacity:.55;cursor:not-allowed}button.primary{border-color:var(--blue);background:var(--blue);color:#fff}button.primary:hover:not(:disabled){border-color:var(--blue-dark);background:var(--blue-dark)}button.danger{border-color:#f0c9ce;background:#fff;color:var(--red)}button.danger:hover:not(:disabled){background:var(--red-soft)}
+.page-shell{max-width:1480px;margin:0 auto;padding:28px clamp(16px,3vw,42px) 52px}.page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:22px}.eyebrow{color:var(--blue);font-size:11px;font-weight:750;letter-spacing:.08em;text-transform:uppercase}h1{margin:4px 0;color:var(--strong);font-size:clamp(24px,3vw,30px);line-height:1.2;letter-spacing:-.045em}.page-subtitle{margin:0;color:var(--muted);font-size:13px}.heading-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.force-label{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:12px}.force-label input{width:15px;height:15px;accent-color:var(--blue)}
+#msg{min-height:0;margin:0 0 16px;color:var(--muted);font-size:13px}#msg:not(:empty){padding:10px 13px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}.metric{min-width:0;padding:15px 17px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow)}.label{color:var(--muted);font-size:11px;font-weight:650;letter-spacing:.045em;text-transform:uppercase}.value{margin-top:6px;color:var(--strong);font-size:20px;font-weight:720;letter-spacing:-.035em;overflow-wrap:anywhere}.open,.buy{color:var(--green)}.closed{color:var(--red)}.muted{color:var(--muted)}
+.content-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,.85fr);gap:16px;align-items:start}.panel{min-width:0;margin-bottom:16px;padding:18px 19px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow)}.panel-header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:15px}.panel h2{margin:0;color:var(--strong);font-size:16px;font-weight:720;letter-spacing:-.02em}.panel-description{margin:3px 0 0;color:var(--muted);font-size:12px}.panel-tag{padding:5px 8px;border-radius:6px;background:var(--blue-soft);color:var(--blue);font-size:11px;font-weight:700;white-space:nowrap}
+.readiness-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.readiness-item{min-width:0;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--soft)}.readiness-item .value{font-size:15px}.note{margin-top:12px;padding:11px 12px;border:1px solid #f0dfb8;border-radius:8px;background:var(--amber-soft);color:var(--amber);font-size:12px;line-height:1.55}.panel-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:13px}.panel-actions .muted,#indodaxBalances{font-size:11px}#indodaxBalances{margin-top:10px;overflow-wrap:anywhere}.footer-note{margin:8px 2px 0;color:#98a2b3;font-size:11px}
+.form-row{display:flex;align-items:flex-end;gap:9px;flex-wrap:wrap;margin-bottom:14px}.field{display:grid;gap:5px}.field label{color:var(--muted);font-size:12px;font-weight:600}input[type=text]{width:210px;min-height:39px;padding:8px 10px;border:1px solid #d7dee8;border-radius:8px;background:#fff;color:var(--strong);text-transform:uppercase}input[type=text]::placeholder{color:#a0a9b6;text-transform:none}
+.table-wrap{width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:9px}table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px}th,td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{position:sticky;top:0;z-index:1;background:#f7f9fc;color:#596579;font-size:10px;font-weight:750;letter-spacing:.055em;text-transform:uppercase}td{background:#fff;color:#344054}tbody tr:last-child td{border-bottom:0}tbody tr:hover td{background:#fbfcfe}td.wrap{min-width:220px;max-width:360px;white-space:normal;line-height:1.45}td button{min-height:30px;padding:5px 9px;font-size:11px}input[type=checkbox]{width:16px;height:16px;vertical-align:middle;accent-color:var(--blue)}
+@media(max-width:1050px){.content-grid{grid-template-columns:minmax(0,1fr)}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.top-actions{min-width:0}}
+@media(max-width:720px){.topbar{min-height:60px;padding:0 16px;gap:12px}.brand{min-width:0}.brand-caption,.connection-label{display:none}.primary-nav{gap:14px;height:60px}.primary-nav a{font-size:12px}.top-actions{min-width:0}.top-actions #btnTelegram{display:none}.page-shell{padding:22px 14px 36px}.page-heading{align-items:flex-start;flex-direction:column;gap:14px}.heading-actions{width:100%}.heading-actions button{flex:1}.metrics{gap:9px}.metric{padding:12px}.value{font-size:17px}.panel{padding:15px 13px}.panel-header{align-items:flex-start}}
+@media(max-width:460px){.topbar{flex-wrap:wrap;padding-top:9px}.primary-nav{order:3;width:100%;height:38px;justify-content:space-between}.primary-nav a{height:38px}.top-actions{margin-left:auto}.page-heading h1{font-size:25px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.readiness-grid{grid-template-columns:1fr 1fr}.form-row{align-items:stretch}.field{flex:1;min-width:0}input[type=text]{width:100%}.form-row button{min-width:88px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
-<header>
-  <h1>SignalTrade</h1>
-  <div class="row">
-    <button id="btnScan">Scan sekarang</button>
-    <label class="muted"><input type="checkbox" id="chkForce"> paksa di luar jam bursa (tes)</label>
-    <button id="btnTelegram">Tes Telegram</button>
-  </div>
+<header class="topbar">
+  <a class="brand" href="/" aria-label="SignalTrade beranda"><span class="brand-mark" aria-hidden="true">ST</span><span><span class="brand-name">SignalTrade</span><span class="brand-caption">Market workspace</span></span></a>
+  <nav class="primary-nav" aria-label="Navigasi utama">
+    <a href="#overview" aria-current="page">Overview</a><a href="#watchlist">Watchlist</a><a href="#signals">Signals</a><a href="#exchange">Exchange</a>
+  </nav>
+  <div class="top-actions"><span class="connection-label">Dashboard lokal</span><button id="btnTelegram" type="button">Tes Telegram</button></div>
 </header>
-
-<main>
-  <div id="msg"></div>
-
-  <div class="cards">
-    <div class="card"><div class="label">Jam bursa</div><div class="value" id="marketOpen">-</div></div>
-    <div class="card"><div class="label">Scan terakhir</div><div class="value" id="lastScan">-</div></div>
-    <div class="card"><div class="label">Scan berikutnya</div><div class="value" id="nextScan">-</div></div>
-    <div class="card"><div class="label">Telegram</div><div class="value" id="tg">-</div></div>
+<main class="page-shell">
+  <section class="page-heading" id="overview" aria-labelledby="page-title">
+    <div><div class="eyebrow">Market overview</div><h1 id="page-title">Dashboard pasar</h1><p class="page-subtitle">Pantau scanner, watchlist, dan kesiapan koneksi exchange dari satu tempat.</p></div>
+    <div class="heading-actions"><label class="force-label"><input type="checkbox" id="chkForce"> Paksa scan di luar jam bursa</label><button class="primary" id="btnScan" type="button">Scan sekarang</button></div>
+  </section>
+  <div id="msg" role="status" aria-live="polite"></div>
+  <section class="metrics" aria-label="Ringkasan operasional">
+    <div class="metric"><div class="label">Jam bursa BEI</div><div class="value" id="marketOpen">-</div></div>
+    <div class="metric"><div class="label">Scan terakhir</div><div class="value" id="lastScan">-</div></div>
+    <div class="metric"><div class="label">Scan berikutnya</div><div class="value" id="nextScan">-</div></div>
+    <div class="metric"><div class="label">Telegram</div><div class="value" id="tg">-</div></div>
+  </section>
+  <div class="content-grid">
+    <div>
+      <section class="panel" id="watchlist" aria-labelledby="watchlist-title">
+        <div class="panel-header"><div><h2 id="watchlist-title">Watchlist saham BEI</h2><p class="panel-description">Simbol yang diproses oleh scanner saham saat ini.</p></div><span class="panel-tag">Signal scanner</span></div>
+        <form class="form-row" id="addForm"><div class="field"><label for="symbolInput">Kode saham</label><input type="text" id="symbolInput" placeholder="Contoh: BBCA" maxlength="12" required autocomplete="off"></div><button type="submit">Tambah simbol</button></form>
+        <div class="table-wrap"><table><thead><tr><th scope="col">Aktif</th><th scope="col">Simbol</th><th scope="col">Harga</th><th scope="col">RSI</th><th scope="col">Volume</th><th scope="col">EMA</th><th scope="col">Status</th><th scope="col">Aksi</th></tr></thead><tbody id="watchBody"></tbody></table></div>
+      </section>
+      <section class="panel" id="signals" aria-labelledby="signals-title">
+        <div class="panel-header"><div><h2 id="signals-title">Sinyal terbaru</h2><p class="panel-description">Level entry, target, cut loss, dan status sinyal tersimpan.</p></div><span class="panel-tag">Maks. 50 data</span></div>
+        <div class="table-wrap"><table><thead><tr><th scope="col">Waktu candle</th><th scope="col">Simbol</th><th scope="col">Range beli</th><th scope="col">TP1</th><th scope="col">TP2</th><th scope="col">CL</th><th scope="col">RSI</th><th scope="col">Volume</th><th scope="col">Alasan</th><th scope="col">Status</th><th scope="col">Telegram</th></tr></thead><tbody id="sigBody"></tbody></table></div>
+      </section>
+    </div>
+    <aside class="panel" id="exchange" aria-labelledby="exchange-title">
+      <div class="panel-header"><div><h2 id="exchange-title">Indodax connection</h2><p class="panel-description">Pemeriksaan konfigurasi API dan izin akun.</p></div><span class="panel-tag">Spot API</span></div>
+      <div class="readiness-grid">
+        <div class="readiness-item"><div class="label">API credentials</div><div class="value" id="indodaxConfig">-</div></div>
+        <div class="readiness-item"><div class="label">Koneksi exchange</div><div class="value" id="indodaxConnection">Belum diuji</div></div>
+        <div class="readiness-item"><div class="label">Live execution</div><div class="value closed" id="liveExecution">LOCKED</div></div>
+        <div class="readiness-item"><div class="label">Auto Trade</div><div class="value closed">OFF</div></div>
+      </div>
+      <div class="note">Live order belum tersedia. Tes koneksi hanya membaca account dan permission API, tidak membuat atau membatalkan order. Simpan API secret di file lokal <code>.env</code>, jangan di browser atau chat.</div>
+      <div class="panel-actions"><button id="btnIndodaxTest" type="button">Test koneksi Indodax</button><span class="muted" id="indodaxNote">Belum ada pemeriksaan koneksi.</span></div>
+      <div id="indodaxBalances" class="muted"></div>
+      <p class="footer-note">Status live tetap terkunci sampai executor, manajemen order, dan rekonsiliasi posisi selesai diuji.</p>
+    </aside>
   </div>
-
-  <section>
-    <h2>Indodax API / Auto Trading Readiness</h2>
-    <div class="cards">
-      <div class="card"><div class="label">API credentials</div><div class="value" id="indodaxConfig">-</div></div>
-      <div class="card"><div class="label">Exchange connection</div><div class="value" id="indodaxConnection">Belum diuji</div></div>
-      <div class="card"><div class="label">Live execution</div><div class="value closed" id="liveExecution">LOCKED</div></div>
-    </div>
-    <div class="row">
-      <button id="btnIndodaxTest">Test koneksi Indodax</button>
-      <span class="muted" id="indodaxNote">Tes hanya membaca account dan permission. Tidak membuat order.</span>
-    </div>
-    <div id="indodaxBalances" class="muted"></div>
-  </section>
-
-  <section>
-    <h2>Watchlist: pilih saham yang di-scan</h2>
-    <form class="row" id="addForm">
-      <input type="text" id="symbolInput" placeholder="Kode saham, mis. BBCA" maxlength="12" required>
-      <button type="submit">Tambah</button>
-    </form>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Aktif</th><th>Saham</th><th>Harga</th><th>RSI</th><th>Volume</th>
-            <th>EMA</th><th>Status</th><th></th>
-          </tr>
-        </thead>
-        <tbody id="watchBody"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <section>
-    <h2>Sinyal beli terbaru</h2>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr><th>Bar tertutup</th><th>Saham</th><th>Range beli</th><th>TP1</th><th>TP2</th><th>CL</th><th>RSI</th><th>Volume</th><th>Alasan</th><th>Status</th><th>Telegram</th></tr>
-        </thead>
-        <tbody id="sigBody"></tbody>
-      </table>
-    </div>
-  </section>
 </main>
-
 <script>
 const q = new URLSearchParams(location.search);
 if (q.get("token")) sessionStorage.setItem("dashToken", q.get("token"));

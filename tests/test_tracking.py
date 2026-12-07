@@ -12,7 +12,7 @@ from market import WIB
 
 @pytest.fixture
 def tmp_db(tmp_path, monkeypatch):
-    monkeypatch.setattr(db, "settings", dataclasses.replace(db.settings, db_path=str(tmp_path / "track.db")))
+    monkeypatch.setattr(db, "settings", dataclasses.replace(db.settings, db_path=str(tmp_path / "track.db"), allowed_pairs=("TRKTST",) + db.settings.allowed_pairs))
     db.init_db()
     yield
 
@@ -118,18 +118,18 @@ def test_cl_before_tp1(tmp_db):
     assert row["exit_reason"] == "CL kena"
 
 
-def test_session_end_expires_open_signal(tmp_db):
+def test_signal_remains_open_without_tp_or_stop_trigger(tmp_db):
     create_signal()
     msgs: list[str] = []
     events = tracker.check_open_signals(
-        lambda s: pd.DataFrame(), notify=msgs.append, now=datetime(2026, 12, 7, 16, 5, tzinfo=WIB)
+        lambda s: pd.DataFrame(), notify=msgs.append, now=datetime(2026, 12, 8, 10, 0, tzinfo=WIB)
     )
-    assert [e["event"] for e in events] == ["EXPIRED"]
-    assert "ditutup otomatis" in msgs[0]
-    assert db.recent_signals(1)[0]["status"] == "expired"
+    assert events == []
+    assert msgs == []
+    assert db.recent_signals(1)[0]["status"] == "open"
 
 
-def test_bars_from_other_day_are_ignored(tmp_db):
+def test_bars_from_later_days_are_tracked(tmp_db):
     create_signal()
     index = pd.DatetimeIndex([pd.Timestamp("2026-12-08 10:10", tz="Asia/Jakarta"),
                               pd.Timestamp("2026-12-08 10:15", tz="Asia/Jakarta")])
@@ -139,5 +139,5 @@ def test_bars_from_other_day_are_ignored(tmp_db):
     events = tracker.check_open_signals(
         lambda s: df, notify=msgs.append, now=datetime(2026, 12, 7, 11, 0, tzinfo=WIB)
     )
-    assert events == []
-    assert db.recent_signals(1)[0]["status"] == "open"
+    assert [event["event"] for event in events] == ["CL"]
+    assert db.recent_signals(1)[0]["status"] == "cl"

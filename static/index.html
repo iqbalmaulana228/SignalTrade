@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SignalTrade</title>
+<script src="https://unpkg.com/lightweight-charts@5.3.0/dist/lightweight-charts.standalone.production.js"></script>
 <style>
 :root{color-scheme:light;--page:#f5f7fa;--surface:#fff;--soft:#f8fafc;--ink:#182230;--strong:#101828;--muted:#667085;--line:#e5eaf0;--blue:#174ea6;--blue-dark:#123b7a;--blue-soft:#edf4ff;--green:#138a52;--red:#c43d4b;--red-soft:#fff0f1;--amber:#76520c;--amber-soft:#fff7e6;--radius:12px;--shadow:0 1px 2px rgba(16,24,40,.04),0 4px 14px rgba(16,24,40,.035)}
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:84px}body{margin:0;background:var(--page);color:var(--ink);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}button,input{font:inherit}button,a,input[type=checkbox]{cursor:pointer}a{color:inherit;text-decoration:none}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid rgba(23,78,166,.28);outline-offset:2px}
@@ -16,7 +17,8 @@ button{min-height:38px;padding:8px 13px;border:1px solid #d7dee8;border-radius:8
 #msg{min-height:0;margin:0 0 16px;color:var(--muted);font-size:13px}#msg:not(:empty){padding:10px 13px;border:1px solid var(--line);border-radius:8px;background:#fff}
 .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}.metric{min-width:0;padding:15px 17px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow)}.label{color:var(--muted);font-size:11px;font-weight:650;letter-spacing:.045em;text-transform:uppercase}.value{margin-top:6px;color:var(--strong);font-size:20px;font-weight:720;letter-spacing:-.035em;overflow-wrap:anywhere}.open,.buy{color:var(--green)}.closed{color:var(--red)}.muted{color:var(--muted)}
 .content-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,.85fr);gap:16px;align-items:start}.panel{min-width:0;margin-bottom:16px;padding:18px 19px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow)}.panel-header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:15px}.panel h2{margin:0;color:var(--strong);font-size:16px;font-weight:720;letter-spacing:-.02em}.panel-description{margin:3px 0 0;color:var(--muted);font-size:12px}.panel-tag{padding:5px 8px;border-radius:6px;background:var(--blue-soft);color:var(--blue);font-size:11px;font-weight:700;white-space:nowrap}
-.readiness-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.readiness-item{min-width:0;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--soft)}.readiness-item .value{font-size:15px}.note{margin-top:12px;padding:11px 12px;border:1px solid #f0dfb8;border-radius:8px;background:var(--amber-soft);color:var(--amber);font-size:12px;line-height:1.55}.panel-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:13px}.panel-actions .muted,#indodaxBalances{font-size:11px}#indodaxBalances{margin-top:10px;overflow-wrap:anywhere}.footer-note{margin:8px 2px 0;color:#98a2b3;font-size:11px}
+.readiness-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.readiness-item{min-width:0;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--soft)}.readiness-item .value{font-size:15px}.note{margin-top:12px;padding:11px 12px;border:1px solid #f0dfb8;border-radius:8px;background:var(--amber-soft);color:var(--amber);font-size:12px;line-height:1.55}.panel-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:13px}.panel-actions .muted,#indodaxBalances{font-size:11px}#indodaxBalances{margin-top:10px;overflow-wrap:anywhere}.chart-toolbar{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}.chart-toolbar .field{min-width:135px}.chart-toolbar select{min-width:145px;min-height:38px;padding:7px 10px;border:1px solid #d7dee8;border-radius:8px;background:#fff;color:var(--strong)}.chart-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 8px}.chart-price{color:var(--strong);font-size:20px;font-weight:750;letter-spacing:-.03em}.chart-caption{color:var(--muted);font-size:11px}.chart-status{min-height:22px;margin-top:8px;color:var(--muted);font-size:12px}.chart-credit{margin:6px 2px 0;color:#98a2b3;font-size:10px}.chart-credit a{color:var(--blue);text-decoration:underline}.chart-frame{width:100%;height:420px;min-height:320px}.footer-note{margin:8px 2px 0;color:#98a2b3;font-size:11px}
+@media(max-width:720px){.chart-frame{height:350px;min-height:280px}.chart-toolbar .field{flex:1}.chart-toolbar select{width:100%}.chart-meta{align-items:flex-start;flex-direction:column}}
 .form-row{display:flex;align-items:flex-end;gap:9px;flex-wrap:wrap;margin-bottom:14px}.field{display:grid;gap:5px}.field label{color:var(--muted);font-size:12px;font-weight:600}input[type=text]{width:210px;min-height:39px;padding:8px 10px;border:1px solid #d7dee8;border-radius:8px;background:#fff;color:var(--strong);text-transform:uppercase}input[type=text]::placeholder{color:#a0a9b6;text-transform:none}
 .table-wrap{width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:9px}table{width:100%;border-collapse:separate;border-spacing:0;font-size:12px}th,td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{position:sticky;top:0;z-index:1;background:#f7f9fc;color:#596579;font-size:10px;font-weight:750;letter-spacing:.055em;text-transform:uppercase}td{background:#fff;color:#344054}tbody tr:last-child td{border-bottom:0}tbody tr:hover td{background:#fbfcfe}td.wrap{min-width:220px;max-width:360px;white-space:normal;line-height:1.45}td button{min-height:30px;padding:5px 9px;font-size:11px}input[type=checkbox]{width:16px;height:16px;vertical-align:middle;accent-color:var(--blue)}
 @media(max-width:1050px){.content-grid{grid-template-columns:minmax(0,1fr)}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.top-actions{min-width:0}}
@@ -44,6 +46,25 @@ button{min-height:38px;padding:8px 13px;border:1px solid #d7dee8;border-radius:8
     <div class="metric"><div class="label">Scan terakhir</div><div class="value" id="lastScan">-</div></div>
     <div class="metric"><div class="label">Scan berikutnya</div><div class="value" id="nextScan">-</div></div>
     <div class="metric"><div class="label">Telegram</div><div class="value" id="tg">-</div></div>
+  </section>
+  <section class="panel" id="market-chart" aria-labelledby="chart-title">
+    <div class="panel-header">
+      <div><h2 id="chart-title">Candlestick chart</h2><p class="panel-description">Pergerakan harga pair Indodax dengan EMA 9 dan EMA 21.</p></div>
+      <span class="panel-tag" id="chartFeed">Indodax OHLC</span>
+    </div>
+    <div class="chart-toolbar">
+      <div class="field"><label for="chartPair">Pair</label><select id="chartPair"><option value="BTCIDR">BTC/IDR</option></select></div>
+      <div class="field"><label for="chartInterval">Timeframe</label><select id="chartInterval">
+        <option value="1m">1 menit</option><option value="5m" selected>5 menit</option>
+        <option value="15m">15 menit</option><option value="30m">30 menit</option>
+        <option value="1h">1 jam</option><option value="4h">4 jam</option><option value="1d">1 hari</option>
+      </select></div>
+      <button id="btnChartRefresh" type="button">Perbarui chart</button>
+    </div>
+    <div class="chart-meta"><span class="chart-price" id="chartLastPrice">-</span><span class="chart-caption" id="chartLastTime">Menunggu market data</span></div>
+    <div id="marketChart" class="chart-frame" role="img" aria-label="Grafik candlestick harga Indodax dengan EMA 9 dan EMA 21"></div>
+    <div class="chart-status" id="chartMsg" role="status" aria-live="polite">Memuat chart...</div>
+    <p class="chart-credit">Data OHLC Indodax · pembaruan otomatis 15 detik · Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView</a></p>
   </section>
   <div class="content-grid">
     <div>
@@ -103,10 +124,18 @@ function say(text, isError = false) {
 }
 
 async function api(path, opts = {}) {
-  const res = await fetch(path, {
-    ...opts,
-    headers: { "Content-Type": "application/json", "X-Dashboard-Token": TOKEN },
-  });
+  let res;
+  try {
+    res = await fetch(path, {
+      ...opts,
+      headers: { "Content-Type": "application/json", "X-Dashboard-Token": TOKEN },
+    });
+  } catch (_) {
+    if (location.protocol === "file:") {
+      throw new Error("Dashboard dibuka sebagai file lokal. Jalankan SignalTrade melalui uvicorn, lalu buka http://127.0.0.1:8000.");
+    }
+    throw new Error("Backend SignalTrade tidak merespons. Pastikan server berjalan di http://127.0.0.1:8000.");
+  }
   if (!res.ok) {
     let msg = `HTTP ${res.status}`;
     try {
@@ -116,6 +145,123 @@ async function api(path, opts = {}) {
     throw new Error(msg);
   }
   return res.json();
+}
+
+
+const chartMoney = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 8 });
+let marketChart = null;
+let candleSeries = null;
+let emaFastSeries = null;
+let emaSlowSeries = null;
+let chartDataKey = "";
+let chartRefreshBusy = false;
+
+function initMarketChart() {
+  const lib = window.LightweightCharts;
+  if (!lib || !$("marketChart")) {
+    $("chartMsg").textContent = "Library chart tidak berhasil dimuat. Periksa koneksi internet lalu muat ulang halaman.";
+    return false;
+  }
+  marketChart = lib.createChart($("marketChart"), {
+    autoSize: true,
+    layout: {
+      background: { type: lib.ColorType.Solid, color: "#ffffff" },
+      textColor: "#667085",
+      fontFamily: "Inter, system-ui, sans-serif",
+    },
+    grid: {
+      vertLines: { color: "#f2f4f7" },
+      horzLines: { color: "#f2f4f7" },
+    },
+    crosshair: { mode: lib.CrosshairMode.Normal },
+    rightPriceScale: { borderColor: "#e5eaf0" },
+    timeScale: { borderColor: "#e5eaf0", timeVisible: true, secondsVisible: false },
+  });
+  candleSeries = marketChart.addSeries(lib.CandlestickSeries, {
+    upColor: "#16a36a",
+    downColor: "#dc4555",
+    borderVisible: false,
+    wickUpColor: "#16a36a",
+    wickDownColor: "#dc4555",
+    priceFormat: { type: "price", precision: 8, minMove: 0.00000001 },
+  });
+  emaFastSeries = marketChart.addSeries(lib.LineSeries, {
+    color: "#2563eb", lineWidth: 2, title: "EMA 9",
+    priceLineVisible: false, lastValueVisible: true,
+  });
+  emaSlowSeries = marketChart.addSeries(lib.LineSeries, {
+    color: "#d97706", lineWidth: 2, title: "EMA 21",
+    priceLineVisible: false, lastValueVisible: true,
+  });
+  return true;
+}
+
+function calculateEma(candles, period) {
+  const alpha = 2 / (period + 1);
+  let value = null;
+  return candles.map((bar) => {
+    value = value === null ? bar.close : bar.close * alpha + value * (1 - alpha);
+    return { time: bar.time, value };
+  });
+}
+
+async function loadChartPairs() {
+  const result = await api("/api/market");
+  const select = $("chartPair");
+  const current = select.value || "BTCIDR";
+  select.replaceChildren();
+  for (const pair of result.allowed_pairs || []) {
+    const option = document.createElement("option");
+    option.value = pair;
+    option.textContent = pairLabel(pair);
+    select.appendChild(option);
+  }
+  if ([...select.options].some((option) => option.value === current)) {
+    select.value = current;
+  }
+}
+
+async function refreshChart() {
+  if (!marketChart || chartRefreshBusy) return;
+  const pair = $("chartPair").value || "BTCIDR";
+  const interval = $("chartInterval").value || "5m";
+  const key = pair + ":" + interval;
+  chartRefreshBusy = true;
+  $("btnChartRefresh").disabled = true;
+  $("chartMsg").textContent = "Mengambil candle dari Indodax...";
+  try {
+    const result = await api(
+      "/api/market/candles?pair=" + encodeURIComponent(pair)
+      + "&interval=" + encodeURIComponent(interval) + "&limit=160"
+    );
+    const bars = (result.candles || []).filter((bar) =>
+      Number.isFinite(bar.time) && Number.isFinite(bar.open)
+      && Number.isFinite(bar.high) && Number.isFinite(bar.low)
+      && Number.isFinite(bar.close)
+    );
+    candleSeries.setData(bars);
+    emaFastSeries.setData(calculateEma(bars, 9));
+    emaSlowSeries.setData(calculateEma(bars, 21));
+    if (key !== chartDataKey && bars.length) {
+      marketChart.timeScale().fitContent();
+    }
+    chartDataKey = key;
+    if (bars.length) {
+      const last = bars[bars.length - 1];
+      $("chartLastPrice").textContent = pairLabel(pair) + " · Rp " + chartMoney.format(last.close);
+      $("chartLastTime").textContent = "Candle terakhir " + new Date(last.time * 1000).toLocaleString("id-ID");
+      $("chartMsg").textContent = bars.length + " candle · diperbarui " + new Date().toLocaleTimeString("id-ID");
+    } else {
+      $("chartLastPrice").textContent = "-";
+      $("chartLastTime").textContent = "Belum ada candle";
+      $("chartMsg").textContent = "Indodax belum mengembalikan candle untuk pair dan timeframe ini.";
+    }
+  } catch (err) {
+    $("chartMsg").textContent = err.message;
+  } finally {
+    chartRefreshBusy = false;
+    $("btnChartRefresh").disabled = false;
+  }
 }
 
 async function loadIndodaxPreflight() {
@@ -322,8 +468,23 @@ $("btnTelegram").addEventListener("click", async () => {
   }
 });
 
-refreshAll();
-setInterval(refreshAll, 30000);
+initMarketChart();
+if (location.protocol === "file:") {
+  say("Dashboard dibuka sebagai file lokal. Jalankan uvicorn main:app --host 127.0.0.1 --port 8000, lalu buka http://127.0.0.1:8000.", true);
+  $("chartMsg").textContent = "Chart memerlukan backend SignalTrade yang aktif.";
+} else {
+  refreshAll();
+  loadChartPairs().then(refreshChart).catch((err) => {
+    $("chartMsg").textContent = err.message;
+  });
+  setInterval(refreshAll, 30000);
+  setInterval(() => {
+    if (!document.hidden) refreshChart();
+  }, 15000);
+}
+$("chartPair").addEventListener("change", refreshChart);
+$("chartInterval").addEventListener("change", refreshChart);
+$("btnChartRefresh").addEventListener("click", refreshChart);
 </script>
 </body>
 </html>

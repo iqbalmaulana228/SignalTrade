@@ -1,20 +1,20 @@
-"""Backtest strategi dan rencana trading pada data historis Yahoo Finance.
+"""Backtest strategi dan rencana trading pada data historis Indodax.
 
 Contoh pemakaian:
-  python backtest.py BBCA BBRI TLKM
-  python backtest.py BBCA --period 60d --interval 5m --csv hasil.csv
+  python backtest.py BTCIDR ETHIDR
+  python backtest.py BTCIDR --period 5d --interval 5m --csv hasil.csv
 
 Aturan simulasi (dibuat konservatif):
   - Sinyal dihitung dari bar tertutup. Entry di batas atas range beli pada bar berikutnya,
     hanya jika low bar menyentuh range beli dalam MAX_FILL_BARS bar.
-  - Sinyal dan entry tidak boleh melewati akhir sesi. Tidak ada posisi yang dibawa overnight.
+  - Posisi dapat berlanjut melewati pergantian hari karena market crypto berjalan 24/7.
   - Dalam satu bar, CL dicek sebelum TP (lihat exit_rules.py).
   - Saat TP1' tercapai, 50% posisi dijual. Sisanya menuju TP2 atau CL.
-  - Posisi yang masih terbuka di akhir sesi ditutup di harga close bar terakhir.
-  - Satu posisi per saham dalam satu waktu.
-  - Biaya default: beli 0,15%, jual 0,25%. Ini perkiraan, sesuaikan dengan sekuritasmu.
+  - Posisi yang belum menyentuh TP2 atau Stop Loss tetap terbuka pada akhir data.
+  - Satu posisi per pair dalam satu waktu.
+  - Fee default 0%; masukkan fee aktual akun Indodax saat menjalankan backtest.
 
-Hasil backtest tidak menjamin hasil live. Data intraday Yahoo hanya tersedia sekitar 60 hari terakhir.
+Hasil backtest tidak menjamin hasil live. Ketersediaan candle mengikuti batas data dan timeframe dari Indodax.
 """
 import argparse
 import csv
@@ -28,8 +28,8 @@ from exit_rules import process_bar
 from strategy import MIN_BARS, add_indicators, evaluate_at
 
 MAX_FILL_BARS = 6
-DEFAULT_FEE_BUY = 0.0015
-DEFAULT_FEE_SELL = 0.0025
+DEFAULT_FEE_BUY = 0.0
+DEFAULT_FEE_SELL = 0.0
 PARTIAL_AT_TP1 = 0.5
 
 
@@ -89,11 +89,7 @@ def run_backtest(
         return []
 
     ind = add_indicators(df)
-    dates = [ts.date() for ts in df.index]
     n = len(df)
-
-    def last_of_session(pos: int) -> bool:
-        return pos == n - 1 or dates[pos + 1] != dates[pos]
 
     trades: list[Trade] = []
     pending = None   # sinyal yang menunggu entry
@@ -124,19 +120,15 @@ def run_backtest(
                     closed = True
                     break
 
-            if not closed and last_of_session(pos):
-                position["exits"].append(("EOD", close, left()))
-                closed = True
-
             if closed:
                 trades.append(_make_trade(symbol, position, fee_buy, fee_sell))
                 position = None
 
         # 2. entry untuk sinyal yang menunggu
         if position is None and pending is not None:
-            if dates[pos] != pending["date"] or pos - pending["signal_pos"] > max_fill_bars:
+            if pos - pending["signal_pos"] > max_fill_bars:
                 pending = None
-            elif low <= pending["levels"].entry_high and not last_of_session(pos):
+            elif low <= pending["levels"].entry_high:
                 position = {
                     "entry_pos": pos,
                     "entry_time": df.index[pos].isoformat(timespec="minutes"),
@@ -148,12 +140,11 @@ def run_backtest(
                 pending = None
 
         # 3. cari sinyal baru pada bar tertutup ini
-        if position is None and pending is None and not last_of_session(pos):
+        if position is None and pending is None and pos < n - 1:
             ev = evaluate_at(symbol, ind, pos)
             if ev is not None and ev.is_buy:
                 pending = {
                     "signal_pos": pos,
-                    "date": dates[pos],
                     "signal_time": ev.bar_time,
                     "levels": ev,
                 }
@@ -210,18 +201,18 @@ def write_csv(path: str, trades: list[Trade]) -> None:
 
 
 def main(argv=None) -> None:
-    parser = argparse.ArgumentParser(description="Backtest sinyal beli dan rencana TP/CL BEI")
-    parser.add_argument("symbols", nargs="+", help="kode saham, misalnya BBCA BBRI")
-    parser.add_argument("--period", default="60d", help="rentang data Yahoo, misalnya 30d atau 60d")
+    parser = argparse.ArgumentParser(description="Backtest sinyal spot crypto Indodax")
+    parser.add_argument("symbols", nargs="+", help="pair Indodax, misalnya BTCIDR ETHIDR")
+    parser.add_argument("--period", default="5d", help="rentang candle Indodax, misalnya 5d atau 2w")
     parser.add_argument("--interval", default=settings.bar_interval, help="interval bar, misalnya 5m")
-    parser.add_argument("--fee-buy", type=float, default=DEFAULT_FEE_BUY * 100, help="biaya beli (persen)")
-    parser.add_argument("--fee-sell", type=float, default=DEFAULT_FEE_SELL * 100, help="biaya jual (persen)")
+    parser.add_argument("--fee-buy", type=float, default=DEFAULT_FEE_BUY * 100, help="fee beli akun Indodax (persen)")
+    parser.add_argument("--fee-sell", type=float, default=DEFAULT_FEE_SELL * 100, help="fee jual akun Indodax (persen)")
     parser.add_argument("--csv", help="simpan daftar trade ke file CSV")
     args = parser.parse_args(argv)
 
     all_trades: list[Trade] = []
     for raw in args.symbols:
-        symbol = raw.upper().removesuffix(".JK")
+        symbol = raw.upper().replace("/", "")
         df = fetch_bars(symbol, args.interval, args.period)
         if df.empty:
             print(f"{symbol}: data kosong, dilewati")

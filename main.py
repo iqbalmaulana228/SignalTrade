@@ -22,11 +22,12 @@ from market import is_market_open, now_wib
 from notifier import send_telegram, telegram_configured
 from indodax_v2 import IndodaxApiError, IndodaxClient
 from execution_policy import live_trading_blockers
-from scanner import close_session, run_scan
+from scanner import run_scan
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 BASE_DIR = Path(__file__).resolve().parent
-SYMBOL_RE = re.compile(r"^[A-Z]{3,5}$")
+PAIR_RE = re.compile(r"^[A-Z0-9]{5,20}$")
+ALLOWED_PAIRS = frozenset(settings.allowed_pairs)
 scheduler = BackgroundScheduler(timezone="Asia/Jakarta")
 indodax_last_test: dict | None = None
 
@@ -57,7 +58,7 @@ async def lifespan(app: FastAPI):
         )
         scheduler.start()
         logging.getLogger("bot").info(
-            "Scheduler aktif: scan tiap %d menit (di luar jam bursa dilewati)",
+            "Scheduler aktif: scan pair Indodax tiap %d menit (24/7)",
             settings.scan_interval_minutes,
         )
     yield
@@ -92,7 +93,11 @@ def status():
     job = scheduler.get_job("scan") if scheduler.running else None
     return {
         "now": now_wib().isoformat(timespec="seconds"),
-        "market_open": is_market_open(),
+        "market_open": True,
+        "market_24_7": True,
+        "exchange": "Indodax",
+        "data_source": "Indodax Public Market API",
+        "allowed_pairs": sorted(ALLOWED_PAIRS),
         "scheduler_enabled": settings.scheduler_enabled,
         "scan_interval_minutes": settings.scan_interval_minutes,
         "next_scan": job.next_run_time.isoformat(timespec="seconds") if job and job.next_run_time else None,
@@ -108,31 +113,50 @@ def get_watchlist():
 
 
 @api.post("/watchlist", status_code=201)
+def normalize_watchlist_pair(value: str) -> str:
+    symbol = value.strip().upper().replace("/", "").replace("-", "").replace("_", "").replace(" ", "")
+    if not PAIR_RE.fullmatch(symbol) or symbol not in ALLOWED_PAIRS:
+        choices = ", ".join(f"{pair[:-3]}/IDR" if pair.endswith("IDR") else pair for pair in sorted(ALLOWED_PAIRS))
+        raise HTTPException(status_code=400, detail=f"Pair tidak valid atau tidak diizinkan. Pair tersedia: {choices}")
+    return symbol
+
+
+@api.get("/market")
+def market_config():
+    return {
+        "exchange": "Indodax",
+        "market_24_7": True,
+        "data_source": "Indodax Public Market API",
+        "allowed_pairs": sorted(ALLOWED_PAIRS),
+        "timeframes": ["1m", "5m", "15m", "30m", "1h", "4h", "1d"],
+    }
+
+
+@api.post("/watchlist", status_code=201)
 def add_watchlist(body: WatchlistIn):
-    symbol = body.symbol.strip().upper().removesuffix(".JK")
-    if not SYMBOL_RE.match(symbol):
-        raise HTTPException(status_code=400, detail="Kode saham tidak valid, contoh: BBCA")
+    symbol = normalize_watchlist_pair(body.symbol)
     db.add_symbol(symbol)
     return {"symbol": symbol}
 
 
 @api.patch("/watchlist/{symbol}")
 def patch_watchlist(symbol: str, body: WatchlistPatch):
-    symbol = symbol.upper()
+    symbol = normalize_watchlist_pair(symbol)
     if not db.set_active(symbol, body.active):
-        raise HTTPException(status_code=404, detail="Saham tidak ada di watchlist")
+        raise HTTPException(status_code=404, detail="Pair tidak ada di watchlist")
     return {"symbol": symbol, "active": body.active}
 
 
 @api.delete("/watchlist/{symbol}")
 def delete_watchlist(symbol: str):
-    db.remove_symbol(symbol.upper())
+    db.remove_symbol(normalize_watchlist_pair(symbol))
     return {"ok": True}
 
 
 @api.get("/signals")
 def get_signals(limit: int = Query(50, ge=1, le=500)):
-    return db.recent_signals(limit)
+    rows = db.recent_signals(min(limit * 5, 500))
+    return [row for row in rows if row["symbol"] in ALLOWED_PAIRS][:limit]
 
 
 @api.post("/scan")
@@ -228,7 +252,7 @@ def trading_test_connection():
 def telegram_test():
     if not telegram_configured():
         raise HTTPException(status_code=400, detail="TELEGRAM_BOT_TOKEN atau TELEGRAM_CHAT_ID belum diisi di .env")
-    if not send_telegram("Tes koneksi dari Bot Sinyal Saham. Jika pesan ini masuk, konfigurasi Telegram sudah benar."):
+    if not send_telegram("Tes koneksi dari SignalTrade Indodax. Jika pesan ini masuk, konfigurasi Telegram sudah benar."):
         raise HTTPException(status_code=502, detail="Gagal kirim ke Telegram, cek token dan chat ID")
     return {"ok": True}
 

@@ -5,6 +5,7 @@ SignalTrade adalah dashboard scanner sinyal spot crypto untuk **Indodax**, denga
 ## Fitur
 
 - Market data OHLCV publik Indodax melalui TradingView History API.
+- Dashboard candlestick interaktif dengan timeframe 1m sampai 1d, EMA 9/21, dan pembaruan REST setiap 15 detik.
 - Timeframe 1m, 5m, 15m, 30m, 1h, 4h, dan 1d. Timeframe 5m dibentuk dari candle 1m.
 - Watchlist pair spot yang dibatasi oleh `ALLOWED_PAIRS`.
 - Sinyal berdasarkan EMA crossover, RSI, lonjakan volume relatif, dan ATR.
@@ -101,7 +102,9 @@ Pair yang bisa ditambahkan ke watchlist harus terdaftar pada `ALLOWED_PAIRS`. Fo
 uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-Buka `http://127.0.0.1:8000`.
+Buka `http://127.0.0.1:8000`. Jangan membuka `static/index.html` langsung dari File Explorer karena halaman membutuhkan backend API.
+
+Chart mengambil OHLCV dari endpoint publik Indodax melalui backend dan memperbarui data setiap 15 detik. Ini adalah polling REST, bukan streaming tick WebSocket.
 
 Jalankan satu proses aplikasi saja. Scheduler berjalan di dalam proses FastAPI dan tidak dirancang untuk banyak worker.
 
@@ -111,6 +114,7 @@ Jalankan satu proses aplikasi saja. Scheduler berjalan di dalam proses FastAPI d
 |---|---|---|
 | GET | `/api/status` | Status scanner, scheduler, dan market 24/7 |
 | GET | `/api/market` | Exchange, sumber data, pair allowlist, timeframe |
+| GET | `/api/market/candles` | Data OHLCV pair dan timeframe untuk chart candlestick |
 | GET | `/api/watchlist` | Daftar pair dan snapshot indikator |
 | POST | `/api/watchlist` | Tambah pair yang diizinkan |
 | PATCH | `/api/watchlist/{symbol}` | Aktif/nonaktif pair |
@@ -151,3 +155,8 @@ Backtest tidak memodelkan seluruh kondisi order book, partial fill, slippage, an
 - [Indodax Trade API 2.0 Public](https://github.com/btcid/indodax-official-api-docs/blob/master/INDODAX-TradeAPI-2-Public.md)
 - [Indodax Trade API 2.0 Private](https://github.com/btcid/indodax-official-api-docs/blob/master/INDODAX-TradeAPI-2-Private.md)
 - [Indodax API Key Guide](https://help.indodax.com/hc/id/articles/5315217255833-Bagaimana-Cara-Mengintegrasikan-API-INDODAX)
+
+
+## Atribusi chart
+
+Dashboard menggunakan TradingView Lightweight Charts 5.3.0 (Apache-2.0). Atribusi yang diminta library ditampilkan pada panel chart: `TradingView Lightweight Charts™ / Copyright (с) 2025 TradingView, Inc. https://www.tradingview.com/`.

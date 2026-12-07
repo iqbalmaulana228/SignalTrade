@@ -1,7 +1,9 @@
 """FastAPI dashboard and 24/7 Indodax spot signal scanner."""
 import hmac
 import logging
+import math
 import re
+from datetime import datetime, timedelta, timezone
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Optional
@@ -13,6 +15,7 @@ from pydantic import BaseModel, Field
 
 import db
 from config import settings
+from data import INTERVALS, fetch_bars
 from execution_policy import live_trading_blockers
 from indodax_v2 import IndodaxApiError, IndodaxClient
 from market import now_wib
@@ -112,6 +115,79 @@ def market_config():
         "data_source": "Indodax Public Market API",
         "allowed_pairs": sorted(ALLOWED_PAIRS),
         "timeframes": ["1m", "5m", "15m", "30m", "1h", "4h", "1d"],
+    }
+
+
+CANDLE_INTERVAL_SECONDS = {
+    "1m": 60,
+    "5m": 300,
+    "15m": 900,
+    "30m": 1800,
+    "1h": 3600,
+    "4h": 14400,
+    "1d": 86400,
+}
+
+
+@api.get("/market/candles")
+def market_candles(
+    pair: str = "BTCIDR",
+    interval: str = "5m",
+    limit: int = Query(120, ge=20, le=300),
+):
+    symbol = normalize_watchlist_pair(pair)
+    timeframe = interval.strip().lower()
+    if timeframe not in INTERVALS:
+        raise HTTPException(
+            status_code=400,
+            detail="Timeframe tidak didukung. Gunakan 1m, 5m, 15m, 30m, 1h, 4h, atau 1d.",
+        )
+
+    seconds = CANDLE_INTERVAL_SECONDS[timeframe]
+    safe_limit = min(limit, (90 * 86400) // seconds)
+    since = (
+        datetime.now(timezone.utc) - timedelta(seconds=seconds * safe_limit)
+    ).isoformat()
+    try:
+        frame = fetch_bars(symbol, timeframe, "90d", since=since)
+    except RuntimeError as exc:
+        logging.getLogger("market").warning("Gagal mengambil candle %s %s: %s", symbol, timeframe, exc)
+        raise HTTPException(
+            status_code=502,
+            detail="Market data Indodax sedang tidak tersedia. Coba perbarui chart beberapa saat lagi.",
+        ) from exc
+    except ValueError as exc:
+        logging.getLogger("market").warning("Respons candle Indodax tidak valid untuk %s: %s", symbol, exc)
+        raise HTTPException(
+            status_code=502,
+            detail="Respons candle Indodax tidak valid. Coba perbarui chart beberapa saat lagi.",
+        ) from exc
+
+    candles = []
+    for timestamp, row in frame.tail(safe_limit).iterrows():
+        values = {
+            "open": float(row["Open"]),
+            "high": float(row["High"]),
+            "low": float(row["Low"]),
+            "close": float(row["Close"]),
+        }
+        if not all(math.isfinite(value) for value in values.values()):
+            continue
+        volume = float(row.get("Volume", 0) or 0)
+        if not math.isfinite(volume):
+            volume = 0.0
+        candles.append({
+            "time": int(timestamp.timestamp()),
+            **values,
+            "volume": volume,
+        })
+
+    return {
+        "exchange": "Indodax",
+        "pair": symbol,
+        "interval": timeframe,
+        "updated_at": now_wib().isoformat(timespec="seconds"),
+        "candles": candles,
     }
 
 

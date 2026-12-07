@@ -27,8 +27,26 @@ def test_status_and_watchlist_flow():
         assert r.status_code == 200
 
 
+def test_trading_preflight_fails_closed_without_live_executor():
+    with TestClient(app) as client:
+        response = client.get("/api/trading/preflight")
+        assert response.status_code == 200
+        body = response.json()
+        assert body["live_execution_ready"] is False
+        assert body["auto_trade_enabled"] is False
+        assert any("executor" in item.lower() or "siklus live" in item.lower()
+                   for item in body["blockers"])
+
+
+def test_trading_connection_requires_dashboard_token_configuration():
+    with TestClient(app) as client:
+        response = client.post("/api/trading/test-connection")
+        assert response.status_code == 503
+
+
 def test_index_page_served():
     with TestClient(app) as client:
         r = client.get("/")
         assert r.status_code == 200
-        assert "Bot Sinyal Saham BEI" in r.text
+        assert "SignalTrade" in r.text
+        assert "Indodax API / Auto Trading Readiness" in r.text

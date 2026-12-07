@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bot Sinyal Saham BEI</title>
+<title>SignalTrade</title>
 <style>
   :root {
     --bg: #0f172a; --card: #1e293b; --text: #e2e8f0; --muted: #94a3b8;
@@ -38,7 +38,7 @@
 </head>
 <body>
 <header>
-  <h1>Bot Sinyal Saham BEI</h1>
+  <h1>SignalTrade</h1>
   <div class="row">
     <button id="btnScan">Scan sekarang</button>
     <label class="muted"><input type="checkbox" id="chkForce"> paksa di luar jam bursa (tes)</label>
@@ -55,6 +55,20 @@
     <div class="card"><div class="label">Scan berikutnya</div><div class="value" id="nextScan">-</div></div>
     <div class="card"><div class="label">Telegram</div><div class="value" id="tg">-</div></div>
   </div>
+
+  <section>
+    <h2>Indodax API / Auto Trading Readiness</h2>
+    <div class="cards">
+      <div class="card"><div class="label">API credentials</div><div class="value" id="indodaxConfig">-</div></div>
+      <div class="card"><div class="label">Exchange connection</div><div class="value" id="indodaxConnection">Belum diuji</div></div>
+      <div class="card"><div class="label">Live execution</div><div class="value closed" id="liveExecution">LOCKED</div></div>
+    </div>
+    <div class="row">
+      <button id="btnIndodaxTest">Test koneksi Indodax</button>
+      <span class="muted" id="indodaxNote">Tes hanya membaca account dan permission. Tidak membuat order.</span>
+    </div>
+    <div id="indodaxBalances" class="muted"></div>
+  </section>
 
   <section>
     <h2>Watchlist: pilih saham yang di-scan</h2>
@@ -130,6 +144,17 @@ async function api(path, opts = {}) {
     throw new Error(msg);
   }
   return res.json();
+}
+
+async function loadIndodaxPreflight() {
+  const p = await api("/api/trading/preflight");
+  $("indodaxConfig").textContent = p.api_credentials_configured ? "Terkonfigurasi" : "Belum diatur";
+  $("indodaxConnection").textContent = p.exchange_connection_tested ? "Terhubung" : "Belum diuji";
+  $("liveExecution").textContent = "LOCKED";
+  $("liveExecution").className = "value closed";
+  $("indodaxNote").textContent = p.blockers.length
+    ? p.blockers.join(" ")
+    : "Konfigurasi awal lolos; live executor masih belum diaktifkan.";
 }
 
 async function loadStatus() {
@@ -230,7 +255,7 @@ async function loadSignals() {
 
 async function refreshAll() {
   try {
-    await Promise.all([loadStatus(), loadWatchlist(), loadSignals()]);
+    await Promise.all([loadStatus(), loadWatchlist(), loadSignals(), loadIndodaxPreflight()]);
   } catch (err) {
     say(err.message, true);
   }
@@ -290,6 +315,29 @@ $("btnScan").addEventListener("click", async () => {
     say(err.message, true);
   } finally {
     $("btnScan").disabled = false;
+  }
+});
+
+$("btnIndodaxTest").addEventListener("click", async () => {
+  $("btnIndodaxTest").disabled = true;
+  $("indodaxConnection").textContent = "Menghubungkan...";
+  try {
+    const r = await api("/api/trading/test-connection", { method: "POST" });
+    $("indodaxConnection").textContent = r.connected ? "Terhubung" : "Gagal";
+    $("indodaxConnection").className = "value " + (r.connected ? "open" : "closed");
+    $("liveExecution").textContent = "LOCKED";
+    $("indodaxBalances").textContent = "Spot Trading: " + (r.can_trade ? "aktif" : "nonaktif")
+      + " · Crypto withdrawal: " + (r.can_withdraw ? "aktif" : "nonaktif")
+      + " · IDR withdrawal: " + (r.can_withdraw_fiat ? "aktif" : "nonaktif");
+    $("indodaxNote").textContent = r.message;
+    say("Koneksi Indodax berhasil. Belum ada order yang dibuat.");
+    await loadIndodaxPreflight();
+  } catch (err) {
+    $("indodaxConnection").textContent = "Gagal";
+    $("indodaxConnection").className = "value closed";
+    say(err.message, true);
+  } finally {
+    $("btnIndodaxTest").disabled = false;
   }
 });
 

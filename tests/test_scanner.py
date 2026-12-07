@@ -40,7 +40,7 @@ def test_scan_sends_signal_once_then_cooldown(monkeypatch):
 
     sent.clear()
     scanner.run_scan(force=True)  # masih dalam cooldown, tidak boleh kirim lagi
-    assert not [m for m in sent if f"SINYAL BELI: {symbol}" in m]
+    assert not [m for m in sent if f"SINYAL BUY: {symbol}" in m]
 
     snap = db.all_snapshots()[symbol]
     assert snap["is_buy"] is True
@@ -75,11 +75,11 @@ def test_format_helpers():
     assert format_idr(9875) == "Rp 9.875"
     text = format_signal(
         {
-            "symbol": "BBCA",
+            "symbol": "BTCIDR",
             "price": 9875,
             "bar_time": "2026-12-07T10:05+07:00",
             "reasons": ["EMA9 memotong ke atas EMA21"],
         }
     )
-    assert "SINYAL BELI: BBCA" in text
+    assert "SINYAL BUY: BTCIDR" in text
     assert "(bar 2026-12-07 10:05 WIB)" in text

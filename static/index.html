@@ -155,6 +155,7 @@ let emaFastSeries = null;
 let emaSlowSeries = null;
 let chartDataKey = "";
 let chartRefreshBusy = false;
+let chartRefreshPending = false;
 
 function initMarketChart() {
   const lib = window.LightweightCharts;
@@ -223,7 +224,11 @@ async function loadChartPairs() {
 }
 
 async function refreshChart() {
-  if (!marketChart || chartRefreshBusy) return;
+  if (!marketChart) return;
+  if (chartRefreshBusy) {
+    chartRefreshPending = true;
+    return;
+  }
   const pair = $("chartPair").value || "BTCIDR";
   const interval = $("chartInterval").value || "5m";
   const key = pair + ":" + interval;
@@ -262,6 +267,10 @@ async function refreshChart() {
   } finally {
     chartRefreshBusy = false;
     $("btnChartRefresh").disabled = false;
+    if (chartRefreshPending) {
+      chartRefreshPending = false;
+      refreshChart();
+    }
   }
 }
 

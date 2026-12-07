@@ -6,44 +6,38 @@ import pandas as pd
 
 import db
 from notifier import format_signal
-from strategy import build_plan, evaluate, idx_tick, snap_to_tick
+from strategy import build_plan, evaluate, normalize_price
 
 
-def test_tick_size_follows_idx_rules():
-    assert idx_tick(150) == 1
-    assert idx_tick(300) == 2
-    assert idx_tick(1500) == 5
-    assert idx_tick(3000) == 10
-    assert idx_tick(9000) == 25
-    assert snap_to_tick(9970) == 9975
+def test_price_normalization_preserves_crypto_precision():
+    assert normalize_price(0.0000123456789) == 0.00001235
+    assert normalize_price(9970.123456789) == 9970.12345679
 
 
 def test_plan_matches_documented_example():
     # contoh di README: harga 10.000, ATR 100
     plan = build_plan(10000.0, 100.0)
     assert plan == {
-        "entry_low": 9975.0,
-        "entry_high": 10025.0,
+        "entry_low": 9970.0,
+        "entry_high": 10020.0,
         "stop_loss": 9850.0,
         "tp1": 10225.0,
         "tp2": 10450.0,
     }
 
 
-def test_plan_levels_are_ordered_and_tick_aligned():
+def test_plan_levels_are_ordered_without_equity_tick_rules():
     for close, atr in [(150, 3), (450, 8), (1800, 25), (7200, 140)]:
         plan = build_plan(float(close), float(atr))
         assert plan is not None
         assert plan["stop_loss"] < plan["entry_low"] <= plan["entry_high"] < plan["tp1"] < plan["tp2"]
-        for key in plan:
-            assert plan[key] % idx_tick(close) == 0
+        assert all(round(value, 8) == value for value in plan.values())
 
 
-def test_plan_rejected_when_atr_invalid_or_too_small_for_tick():
+def test_plan_rejected_when_atr_invalid_or_too_small_for_precision():
     assert build_plan(10000.0, 0.0) is None
     assert build_plan(10000.0, float("nan")) is None
-    # ATR 0,1 pada harga 150 membuat semua level jatuh di tick yang sama
-    assert build_plan(150.0, 0.1) is None
+    assert build_plan(0.000000001, 0.0000000001) is None
 
 
 def test_evaluate_attaches_plan_on_golden_cross():
@@ -73,19 +67,19 @@ def test_evaluate_attaches_plan_on_golden_cross():
 def test_signal_message_contains_levels():
     text = format_signal(
         {
-            "symbol": "BBCA",
+            "symbol": "BTCIDR",
             "price": 10000.0,
             "bar_time": "2026-12-07T10:05+07:00",
-            "entry_low": 9975.0,
-            "entry_high": 10025.0,
+            "entry_low": 9970.0,
+            "entry_high": 10020.0,
             "stop_loss": 9850.0,
             "tp1": 10225.0,
             "tp2": 10450.0,
             "reasons": ["EMA9 memotong ke atas EMA21"],
         }
     )
-    assert "SINYAL BELI: BBCA" in text
-    assert "Range beli : Rp 9.975 - Rp 10.025" in text
+    assert "SINYAL BUY: BTCIDR" in text
+    assert "Range beli : Rp 9.970 - Rp 10.020" in text
     assert "TP1" in text and "TP2" in text and "CL" in text
     assert "R/R 1:1,5" in text
     assert "R/R 1:3,0" in text

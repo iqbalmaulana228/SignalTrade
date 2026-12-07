@@ -48,8 +48,8 @@ def _signed_pct(value: float) -> str:
 def format_signal(d: dict) -> str:
     price = d["price"]
     lines = [
-        f"SINYAL BELI: {d['symbol']}",
-        f"Harga sinyal: {format_idr(price)} (bar {d['bar_time'][:16].replace('T', ' ')} WIB)",
+        f"SINYAL BUY: {d['symbol']}",
+        f"Harga referensi: {format_idr(price)} (bar {d['bar_time'][:16].replace('T', ' ')} WIB)",
         "",
     ]
 
@@ -70,12 +70,12 @@ def format_signal(d: dict) -> str:
     if d.get("entry_low") is not None:
         lines += [
             "",
-            f"Jangan kejar harga di atas {format_idr(d['entry_high'])}.",
+            f"Hindari mengejar harga di atas {format_idr(d['entry_high'])}.",
             f"Batalkan sinyal jika harga turun ke CL {format_idr(d['stop_loss'])}.",
         ]
 
     lines += [
         "",
-        "Ini sinyal teknikal otomatis, bukan jaminan profit. Cek sendiri sebelum membeli.",
+        "Sinyal teknikal otomatis, bukan jaminan profit. Periksa spread, likuiditas, dan risiko sebelum mengambil keputusan.",
     ]
     return "\n".join(lines)

@@ -81,5 +81,5 @@ def test_format_helpers():
             "reasons": ["EMA9 memotong ke atas EMA21"],
         }
     )
-    assert "SINYAL BUY: BTCIDR" in text
+    assert "SINYAL BUY: BTC/IDR" in text
     assert "(bar 2026-12-07 10:05 WIB)" in text

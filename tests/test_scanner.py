@@ -73,6 +73,8 @@ def test_fetch_error_does_not_stop_scan(monkeypatch):
 
 def test_format_helpers():
     assert format_idr(9875) == "Rp 9.875"
+    assert format_idr(1.25) == "Rp 1,25"
+    assert format_idr(0.00000012) == "Rp 0,00000012"
     text = format_signal(
         {
             "symbol": "BTCIDR",

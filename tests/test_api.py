@@ -56,4 +56,4 @@ def test_index_page_served():
         assert response.status_code == 200
         assert "SignalTrade" in response.text
         assert "Crypto Dashboard" in response.text
-        assert "Watchlist saham BEI" not in response.text
+        assert "BTC/IDR" in response.text

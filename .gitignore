@@ -1,0 +1,27 @@
+# Secrets and local configuration
+.env
+
+# Local database and generated output
+bot.db
+*.db
+*.sqlite
+*.sqlite3
+results.csv
+hasil.csv
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db

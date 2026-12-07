@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bot Sinyal Saham BEI</title>
+<style>
+  :root {
+    --bg: #0f172a; --card: #1e293b; --text: #e2e8f0; --muted: #94a3b8;
+    --green: #22c55e; --red: #ef4444; --accent: #38bdf8; --border: #334155;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 16px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  h1 { font-size: 20px; margin: 0; }
+  main { padding: 24px; display: grid; gap: 20px; max-width: 1200px; margin: 0 auto; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .card, section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  section h2 { font-size: 16px; margin: 0 0 12px; }
+  .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .value { font-size: 18px; margin-top: 4px; font-weight: 600; }
+  .open { color: var(--green); }
+  .closed { color: var(--red); }
+  .buy { color: var(--green); font-weight: 600; }
+  .muted { color: var(--muted); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 500; }
+  td.wrap { white-space: normal; min-width: 240px; }
+  button { background: var(--accent); color: #0f172a; border: 0; border-radius: 6px; padding: 8px 12px; cursor: pointer; font-weight: 600; }
+  button.danger { background: var(--red); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  input[type=text] { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px; text-transform: uppercase; width: 180px; }
+  #msg { font-size: 14px; color: var(--muted); min-height: 1.2em; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bot Sinyal Saham BEI</h1>
+  <div class="row">
+    <button id="btnScan">Scan sekarang</button>
+    <label class="muted"><input type="checkbox" id="chkForce"> paksa di luar jam bursa (tes)</label>
+    <button id="btnTelegram">Tes Telegram</button>
+  </div>
+</header>
+
+<main>
+  <div id="msg"></div>
+
+  <div class="cards">
+    <div class="card"><div class="label">Jam bursa</div><div class="value" id="marketOpen">-</div></div>
+    <div class="card"><div class="label">Scan terakhir</div><div class="value" id="lastScan">-</div></div>
+    <div class="card"><div class="label">Scan berikutnya</div><div class="value" id="nextScan">-</div></div>
+    <div class="card"><div class="label">Telegram</div><div class="value" id="tg">-</div></div>
+  </div>
+
+  <section>
+    <h2>Watchlist: pilih saham yang di-scan</h2>
+    <form class="row" id="addForm">
+      <input type="text" id="symbolInput" placeholder="Kode saham, mis. BBCA" maxlength="12" required>
+      <button type="submit">Tambah</button>
+    </form>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Aktif</th><th>Saham</th><th>Harga</th><th>RSI</th><th>Volume</th>
+            <th>EMA</th><th>Status</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="watchBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Sinyal beli terbaru</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Bar tertutup</th><th>Saham</th><th>Range beli</th><th>TP1</th><th>TP2</th><th>CL</th><th>RSI</th><th>Volume</th><th>Alasan</th><th>Status</th><th>Telegram</th></tr>
+        </thead>
+        <tbody id="sigBody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+const q = new URLSearchParams(location.search);
+if (q.get("token")) sessionStorage.setItem("dashToken", q.get("token"));
+const TOKEN = sessionStorage.getItem("dashToken") || "";
+const idr = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 });
+const $ = (id) => document.getElementById(id);
+const STATUS_LABEL = {
+  open: "terbuka", tp1: "TP1 tercapai", tp2: "TP2 tercapai", cl: "CL kena", expired: "ditutup otomatis",
+};
+const STATUS_CLASS = { open: "muted", tp1: "buy", tp2: "buy", cl: "closed", expired: "muted" };
+
+function fmt(v, digits = 1) {
+  return (v === null || v === undefined || Number.isNaN(v)) ? "-" : Number(v).toFixed(digits);
+}
+function cell(text, cls) {
+  const td = document.createElement("td");
+  td.textContent = text;
+  if (cls) td.className = cls;
+  return td;
+}
+function shortTime(iso) {
+  return iso ? iso.replace("T", " ").slice(0, 16) : "-";
+}
+function say(text, isError = false) {
+  $("msg").textContent = text;
+  $("msg").style.color = isError ? "var(--red)" : "var(--muted)";
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    ...opts,
+    headers: { "Content-Type": "application/json", "X-Dashboard-Token": TOKEN },
+  });
+  if (!res.ok) {
+    let msg = `HTTP ${res.status}`;
+    try {
+      const body = await res.json();
+      if (typeof body.detail === "string") msg = body.detail;
+    } catch (_) { /* abaikan */ }
+    throw new Error(msg);
+  }
+  return res.json();
+}
+
+async function loadStatus() {
+  const s = await api("/api/status");
+  const open = $("marketOpen");
+  open.textContent = s.market_open ? "Buka" : "Tutup";
+  open.className = "value " + (s.market_open ? "open" : "closed");
+
+  $("lastScan").textContent = s.last_scan ? shortTime(s.last_scan.finished_at) : "belum ada";
+  $("nextScan").textContent = s.scheduler_enabled ? shortTime(s.next_scan) : "scheduler mati";
+
+  const tg = $("tg");
+  tg.textContent = s.telegram_configured ? "Terhubung" : "Belum diatur";
+  tg.className = "value " + (s.telegram_configured ? "open" : "closed");
+}
+
+async function loadWatchlist() {
+  const items = await api("/api/watchlist");
+  const body = $("watchBody");
+  body.replaceChildren();
+
+  for (const it of items) {
+    const snap = it.snapshot || {};
+    const tr = document.createElement("tr");
+
+    const tdActive = document.createElement("td");
+    const chk = document.createElement("input");
+    chk.type = "checkbox";
+    chk.checked = it.active;
+    chk.addEventListener("change", () => toggleActive(it.symbol, chk.checked, chk));
+    tdActive.appendChild(chk);
+    tr.appendChild(tdActive);
+
+    const sym = cell(it.symbol);
+    sym.style.fontWeight = "600";
+    tr.appendChild(sym);
+
+    tr.appendChild(cell(snap.price ? idr.format(snap.price) : "-"));
+    tr.appendChild(cell(fmt(snap.rsi)));
+    tr.appendChild(cell(snap.volume_ratio !== undefined ? fmt(snap.volume_ratio, 2) + "x" : "-"));
+
+    const emaText = snap.ema_fast !== undefined
+      ? (snap.ema_fast > snap.ema_slow ? "EMA cepat di atas" : "EMA cepat di bawah")
+      : "-";
+    tr.appendChild(cell(emaText));
+
+    if (snap.error) {
+      tr.appendChild(cell(snap.error, "muted"));
+    } else if (snap.is_buy) {
+      tr.appendChild(cell("SINYAL BELI", "buy"));
+    } else {
+      tr.appendChild(cell(it.active ? "menunggu" : "nonaktif", "muted"));
+    }
+
+    const tdDel = document.createElement("td");
+    const del = document.createElement("button");
+    del.className = "danger";
+    del.textContent = "Hapus";
+    del.addEventListener("click", () => removeSymbol(it.symbol));
+    tdDel.appendChild(del);
+    tr.appendChild(tdDel);
+
+    body.appendChild(tr);
+  }
+  if (items.length === 0) {
+    const tr = document.createElement("tr");
+    tr.appendChild(cell("Watchlist kosong. Tambahkan kode saham di atas.", "muted"));
+    body.appendChild(tr);
+  }
+}
+
+async function loadSignals() {
+  const rows = await api("/api/signals?limit=50");
+  const body = $("sigBody");
+  body.replaceChildren();
+
+  for (const s of rows) {
+    const tr = document.createElement("tr");
+    tr.appendChild(cell(shortTime(s.bar_time)));
+    tr.appendChild(cell(s.symbol, "buy"));
+    tr.appendChild(cell(s.entry_low != null ? `${idr.format(s.entry_low)} - ${idr.format(s.entry_high)}` : "-"));
+    tr.appendChild(cell(s.tp1 != null ? idr.format(s.tp1) : "-", "buy"));
+    tr.appendChild(cell(s.tp2 != null ? idr.format(s.tp2) : "-", "buy"));
+    tr.appendChild(cell(s.stop_loss != null ? idr.format(s.stop_loss) : "-", "closed"));
+    tr.appendChild(cell(fmt(s.rsi)));
+    tr.appendChild(cell(fmt(s.volume_ratio, 2) + "x"));
+    tr.appendChild(cell((s.reasons || []).join("; "), "wrap"));
+    tr.appendChild(cell(STATUS_LABEL[s.status] || s.status || "-", STATUS_CLASS[s.status] || "muted"));
+    tr.appendChild(cell(s.sent ? "terkirim" : "gagal kirim", s.sent ? "muted" : "closed"));
+    body.appendChild(tr);
+  }
+  if (rows.length === 0) {
+    const tr = document.createElement("tr");
+    tr.appendChild(cell("Belum ada sinyal.", "muted"));
+    body.appendChild(tr);
+  }
+}
+
+async function refreshAll() {
+  try {
+    await Promise.all([loadStatus(), loadWatchlist(), loadSignals()]);
+  } catch (err) {
+    say(err.message, true);
+  }
+}
+
+async function toggleActive(symbol, active, checkbox) {
+  try {
+    await api(`/api/watchlist/${encodeURIComponent(symbol)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ active }),
+    });
+    say(`${symbol} ${active ? "diaktifkan" : "dinonaktifkan"} untuk scan.`);
+    await loadWatchlist();
+  } catch (err) {
+    checkbox.checked = !active;
+    say(err.message, true);
+  }
+}
+
+async function removeSymbol(symbol) {
+  if (!confirm(`Hapus ${symbol} dari watchlist?`)) return;
+  try {
+    await api(`/api/watchlist/${encodeURIComponent(symbol)}`, { method: "DELETE" });
+    say(`${symbol} dihapus dari watchlist.`);
+    await loadWatchlist();
+  } catch (err) {
+    say(err.message, true);
+  }
+}
+
+$("addForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const symbol = $("symbolInput").value.trim().toUpperCase();
+  try {
+    await api("/api/watchlist", { method: "POST", body: JSON.stringify({ symbol }) });
+    $("symbolInput").value = "";
+    say(`${symbol} ditambahkan ke watchlist.`);
+    await loadWatchlist();
+  } catch (err) {
+    say(err.message, true);
+  }
+});
+
+$("btnScan").addEventListener("click", async () => {
+  const force = $("chkForce").checked;
+  $("btnScan").disabled = true;
+  say("Scan berjalan...");
+  try {
+    const r = await api(`/api/scan?force=${force}`, { method: "POST" });
+    if (r.status === "skipped") {
+      say(`Scan dilewati: ${r.reason}.`, true);
+    } else {
+      say(`Scan selesai: ${r.symbols_scanned} saham, ${r.signals_found} sinyal baru, ${r.errors.length} error.`);
+    }
+    await refreshAll();
+  } catch (err) {
+    say(err.message, true);
+  } finally {
+    $("btnScan").disabled = false;
+  }
+});
+
+$("btnTelegram").addEventListener("click", async () => {
+  try {
+    await api("/api/telegram/test", { method: "POST" });
+    say("Pesan tes terkirim. Cek Telegram kamu.");
+  } catch (err) {
+    say(err.message, true);
+  }
+});
+
+refreshAll();
+setInterval(refreshAll, 30000);
+</script>
+</body>
+</html>

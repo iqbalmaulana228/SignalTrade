@@ -26,7 +26,7 @@ def test_plan_matches_documented_example():
     }
 
 
-def test_plan_levels_are_ordered_without_equity_tick_rules():
+def test_plan_levels_are_ordered_for_crypto_prices():
     for close, atr in [(150, 3), (450, 8), (1800, 25), (7200, 140)]:
         plan = build_plan(float(close), float(atr))
         assert plan is not None

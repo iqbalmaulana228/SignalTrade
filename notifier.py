@@ -35,10 +35,7 @@ def send_telegram(text: str) -> bool:
 
 def format_idr(value: float) -> str:
     amount = float(value)
-    if abs(amount) >= 1:
-        rendered = f"{amount:,.0f}"
-    else:
-        rendered = f"{amount:.8f}".rstrip("0").rstrip(".")
+    rendered = f"{amount:,.8f}".rstrip("0").rstrip(".")
     return "Rp " + rendered.replace(",", "X").replace(".", ",").replace("X", ".")
 
 

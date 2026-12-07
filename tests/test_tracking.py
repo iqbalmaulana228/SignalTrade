@@ -98,7 +98,7 @@ def test_cl_after_tp1(tmp_db):
         lambda s: df, notify=msgs.append, now=datetime(2026, 12, 7, 11, 0, tzinfo=WIB)
     )
     assert [e["event"] for e in events] == ["TP1", "CL"]
-    assert "Posisi 50% sudah terjual" in msgs[-1]
+    assert "Level TP1 sebelumnya sudah tersentuh." in msgs[-1]
     assert db.recent_signals(1)[0]["status"] == "cl"
 
 

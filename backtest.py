@@ -8,7 +8,7 @@ Aturan simulasi (dibuat konservatif):
   - Sinyal dihitung dari bar tertutup. Entry di batas atas range beli pada bar berikutnya,
     hanya jika low bar menyentuh range beli dalam MAX_FILL_BARS bar.
   - Sinyal dan entry tidak boleh melewati akhir sesi. Tidak ada posisi yang dibawa overnight.
-  - Dalam satu bar, CL dick sebelum TP (lihat exit_rules.py).
+  - Dalam satu bar, CL dicek sebelum TP (lihat exit_rules.py).
   - Saat TP1' tercapai, 50% posisi dijual. Sisanya menuju TP2 atau CL.
   - Posisi yang masih terbuka di akhir sesi ditutup di harga close bar terakhir.
   - Satu posisi per saham dalam satu waktu.

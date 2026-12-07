@@ -65,7 +65,7 @@ def _scan() -> dict:
             if ev.is_buy and not db.in_cooldown(symbol, settings.signal_cooldown_minutes):
                 signal_id = db.save_signal(ev.to_dict())
                 found += 1
-                log.info("SINYAL BELI %s @ %.0f", symbol, ev.price)
+                log.info("SINYAL BUY %s @ %.8f IDR", symbol, ev.price)
                 if send_telegram(format_signal(ev.to_dict())):
                     db.mark_signal_sent(signal_id)
         except Exception as exc:  # satu pair gagal tidak menghentikan scan lain

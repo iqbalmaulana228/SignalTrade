@@ -9,21 +9,21 @@ def test_status_and_watchlist_flow():
         assert r.status_code == 200
         assert "market_open" in r.json()
 
-        r = client.post("/api/watchlist", json={"symbol": "BBCA.JK"})
+        r = client.post("/api/watchlist", json={"symbol": "BTC/IDR"})
         assert r.status_code == 201
-        assert r.json()["symbol"] == "BBCA"
+        assert r.json()["symbol"] == "BTCIDR"
 
         r = client.post("/api/watchlist", json={"symbol": "B1-X!"})
         assert r.status_code == 400
 
-        r = client.patch("/api/watchlist/BBCA", json={"active": False})
+        r = client.patch("/api/watchlist/BTCIDR", json={"active": False})
         assert r.status_code == 200
         assert r.json()["active"] is False
 
         r = client.patch("/api/watchlist/NOTEXIST", json={"active": True})
         assert r.status_code == 404
 
-        r = client.delete("/api/watchlist/BBCA")
+        r = client.delete("/api/watchlist/BTCIDR")
         assert r.status_code == 200
 
 
@@ -49,4 +49,4 @@ def test_index_page_served():
         r = client.get("/")
         assert r.status_code == 200
         assert "SignalTrade" in r.text
-        assert "Indodax API / Auto Trading Readiness" in r.text
+        assert "Crypto Dashboard" in r.text and "Watchlist saham BEI" not in r.text

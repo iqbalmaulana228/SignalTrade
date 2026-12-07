@@ -7,7 +7,7 @@ def test_status_and_watchlist_flow():
     with TestClient(app) as client:
         r = client.get("/api/status")
         assert r.status_code == 200
-        assert "market_open" in r.json()
+        assert r.json()["market_24_7"] is True\n        assert r.json()["exchange"] == "Indodax"
 
         r = client.post("/api/watchlist", json={"symbol": "BTC/IDR"})
         assert r.status_code == 201

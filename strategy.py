@@ -65,8 +65,8 @@ MIN_BARS = max(settings.ema_slow, settings.rsi_period, settings.volume_lookback,
 
 # ---------- presisi harga ----------
 
-def snap_to_tick(price: float) -> float:
-    """Batasi artefak floating-point tanpa menerapkan fraksi harga saham."""
+def normalize_price(price: float) -> float:
+    """Batasi artefak floating-point tanpa mengasumsikan tick size exchange."""
     return float(round(price, 8))
 
 
@@ -81,12 +81,12 @@ def build_plan(close: float, atr_value: float) -> dict | None:
     if not (np.isfinite(close) and np.isfinite(atr_value)) or atr_value <= 0:
         return None
 
-    entry_low = snap_to_tick(close - settings.entry_below_atr * atr_value)
-    entry_high = snap_to_tick(close + settings.entry_above_atr * atr_value)
-    stop = snap_to_tick(close - settings.stop_atr_mult * atr_value)
+    entry_low = normalize_price(close - settings.entry_below_atr * atr_value)
+    entry_high = normalize_price(close + settings.entry_above_atr * atr_value)
+    stop = normalize_price(close - settings.stop_atr_mult * atr_value)
     risk = close - stop
-    tp1 = snap_to_tick(close + settings.tp1_rr * risk)
-    tp2 = snap_to_tick(close + settings.tp2_rr * risk)
+    tp1 = normalize_price(close + settings.tp1_rr * risk)
+    tp2 = normalize_price(close + settings.tp2_rr * risk)
 
     if risk <= 0 or not (stop < entry_low <= entry_high < tp1 < tp2):
         return None

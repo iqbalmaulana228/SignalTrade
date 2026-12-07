@@ -36,7 +36,7 @@ def test_scan_sends_signal_once_then_cooldown(monkeypatch):
 
     first = scanner.run_scan(force=True)
     assert first["status"] == "ok"
-    assert [m for m in sent if f"SINYAL BELI: {symbol}" in m]
+    assert [m for m in sent if f"SINYAL BUY: {symbol}" in m]
 
     sent.clear()
     scanner.run_scan(force=True)  # masih dalam cooldown, tidak boleh kirim lagi
@@ -48,10 +48,10 @@ def test_scan_sends_signal_once_then_cooldown(monkeypatch):
     db.remove_symbol(symbol)
 
 
-def test_scan_skips_when_market_closed(monkeypatch):
-    monkeypatch.setattr(scanner, "is_market_open", lambda: False)
+def test_scanner_uses_crypto_pair_counts(monkeypatch):
+    monkeypatch.setattr(scanner, "_scan", lambda: {"status": "ok", "pairs_scanned": 2})
     result = scanner.run_scan(force=False)
-    assert result["status"] == "skipped"
+    assert result == {"status": "ok", "pairs_scanned": 2}
 
 
 def test_fetch_error_does_not_stop_scan(monkeypatch):

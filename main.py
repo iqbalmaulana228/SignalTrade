@@ -1,9 +1,4 @@
-"""Entry point: dashboard (FastAPI) + scheduler scan tiap N menit.
-
-Jalankan:  uvicorn main:app --host 127.0.0.1 --port 8000
-Jangan pakai --reload dan jangan jalankan dengan banyak worker, karena scheduler
-hanya boleh hidup di satu proses.
-"""
+"""FastAPI dashboard and 24/7 Indodax spot signal scanner."""
 import hmac
 import logging
 import re
@@ -18,10 +13,10 @@ from pydantic import BaseModel, Field
 
 import db
 from config import settings
-from market import is_market_open, now_wib
-from notifier import send_telegram, telegram_configured
-from indodax_v2 import IndodaxApiError, IndodaxClient
 from execution_policy import live_trading_blockers
+from indodax_v2 import IndodaxApiError, IndodaxClient
+from market import now_wib
+from notifier import send_telegram, telegram_configured
 from scanner import run_scan
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -45,17 +40,6 @@ async def lifespan(app: FastAPI):
             coalesce=True,
             next_run_time=now_wib(),
         )
-        # penutupan sesi: setelah bursa tutup, sinyal terbuka ditutup sesuai aturan akhir sesi
-        scheduler.add_job(
-            close_session,
-            "cron",
-            day_of_week="mon-fri",
-            hour=16,
-            minute=1,
-            id="close",
-            max_instances=1,
-            coalesce=True,
-        )
         scheduler.start()
         logging.getLogger("bot").info(
             "Scheduler aktif: scan pair Indodax tiap %d menit (24/7)",
@@ -78,7 +62,7 @@ def require_token(
 
 
 class WatchlistIn(BaseModel):
-    symbol: str = Field(min_length=3, max_length=12)
+    symbol: str = Field(min_length=3, max_length=20)
 
 
 class WatchlistPatch(BaseModel):
@@ -86,6 +70,20 @@ class WatchlistPatch(BaseModel):
 
 
 api = APIRouter(prefix="/api", dependencies=[Depends(require_token)])
+
+
+def normalize_watchlist_pair(value: str) -> str:
+    symbol = value.strip().upper().replace("/", "").replace("-", "").replace("_", "").replace(" ", "")
+    if not PAIR_RE.fullmatch(symbol) or symbol not in ALLOWED_PAIRS:
+        choices = ", ".join(
+            f"{pair[:-3]}/IDR" if pair.endswith("IDR") else pair
+            for pair in sorted(ALLOWED_PAIRS)
+        )
+        raise HTTPException(
+            status_code=400,
+            detail=f"Pair tidak valid atau tidak diizinkan. Pair tersedia: {choices}",
+        )
+    return symbol
 
 
 @api.get("/status")
@@ -106,21 +104,6 @@ def status():
     }
 
 
-@api.get("/watchlist")
-def get_watchlist():
-    snapshots = db.all_snapshots()
-    return [{**item, "snapshot": snapshots.get(item["symbol"])} for item in db.list_watchlist()]
-
-
-@api.post("/watchlist", status_code=201)
-def normalize_watchlist_pair(value: str) -> str:
-    symbol = value.strip().upper().replace("/", "").replace("-", "").replace("_", "").replace(" ", "")
-    if not PAIR_RE.fullmatch(symbol) or symbol not in ALLOWED_PAIRS:
-        choices = ", ".join(f"{pair[:-3]}/IDR" if pair.endswith("IDR") else pair for pair in sorted(ALLOWED_PAIRS))
-        raise HTTPException(status_code=400, detail=f"Pair tidak valid atau tidak diizinkan. Pair tersedia: {choices}")
-    return symbol
-
-
 @api.get("/market")
 def market_config():
     return {
@@ -132,6 +115,12 @@ def market_config():
     }
 
 
+@api.get("/watchlist")
+def get_watchlist():
+    snapshots = db.all_snapshots()
+    return [{**item, "snapshot": snapshots.get(item["symbol"])} for item in db.list_watchlist()]
+
+
 @api.post("/watchlist", status_code=201)
 def add_watchlist(body: WatchlistIn):
     symbol = normalize_watchlist_pair(body.symbol)
@@ -141,10 +130,10 @@ def add_watchlist(body: WatchlistIn):
 
 @api.patch("/watchlist/{symbol}")
 def patch_watchlist(symbol: str, body: WatchlistPatch):
-    symbol = normalize_watchlist_pair(symbol)
-    if not db.set_active(symbol, body.active):
+    pair = normalize_watchlist_pair(symbol)
+    if not db.set_active(pair, body.active):
         raise HTTPException(status_code=404, detail="Pair tidak ada di watchlist")
-    return {"symbol": symbol, "active": body.active}
+    return {"symbol": pair, "active": body.active}
 
 
 @api.delete("/watchlist/{symbol}")
@@ -162,7 +151,6 @@ def get_signals(limit: int = Query(50, ge=1, le=500)):
 @api.post("/scan")
 def scan_now(force: bool = False):
     return run_scan(force=force)
-
 
 
 def _require_dashboard_secret_for_trading() -> None:
@@ -248,11 +236,12 @@ def trading_test_connection():
 
 
 @api.post("/telegram/test")
-
 def telegram_test():
     if not telegram_configured():
         raise HTTPException(status_code=400, detail="TELEGRAM_BOT_TOKEN atau TELEGRAM_CHAT_ID belum diisi di .env")
-    if not send_telegram("Tes koneksi dari SignalTrade Indodax. Jika pesan ini masuk, konfigurasi Telegram sudah benar."):
+    if not send_telegram(
+        "Tes koneksi dari SignalTrade Indodax. Jika pesan ini masuk, konfigurasi Telegram sudah benar."
+    ):
         raise HTTPException(status_code=502, detail="Gagal kirim ke Telegram, cek token dan chat ID")
     return {"ok": True}
 

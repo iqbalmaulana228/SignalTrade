@@ -176,7 +176,7 @@ async function loadWatchlist() {
     if (snap.error) {
       tr.appendChild(cell(snap.error, "muted"));
     } else if (snap.is_buy) {
-      tr.appendChild(cell("SINYAL BELI", "buy"));
+      tr.appendChild(cell("SINYAL BUY", "buy"));
     } else {
       tr.appendChild(cell(it.active ? "menunggu" : "nonaktif", "muted"));
     }

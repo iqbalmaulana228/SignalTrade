@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fa">
+  <title>SignalTrade | Crypto Market Workspace</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/vendor/lightweight-charts.js"></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#overview" aria-label="SignalTrade">
+      <span class="brand-mark">ST</span>
+      <span class="brand-copy"><strong>SignalTrade</strong><small>Market workspace</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Main navigation">
+      <a class="active" href="#overview">Overview</a>
+      <a href="#chart-panel">Chart</a>
+      <a href="#watchlist">Watchlist</a>
+      <a href="/backtest.html">Backtest</a>
+      <a href="/optimizer.html">Optimizer</a>
+      <a href="/paper.html">Paper Trading</a>
+      <a href="/live.html">Live Trade</a>
+      <a href="#exchange">Exchange</a>
+    </nav>
+    <div class="top-right">
+      <span class="private-pill"><i></i> Public market data</span>
+      <span class="mode-pill">PREVIEW</span>
+    </div>
+  </header>
+
+  <main class="page" id="overview">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">CRYPTO MARKET OVERVIEW</p>
+        <h1>Crypto Dashboard</h1>
+        <p class="subtitle">Pantau pergerakan pasar spot Indodax dalam satu tampilan.</p>
+      </div>
+      <div class="hero-status"><span class="live-dot"></span> Pasar aktif 24/7</div>
+    </section>
+
+    <section class="metrics" aria-label="Market status">
+      <article class="metric-card">
+        <span class="metric-label">MARKET</span>
+        <strong>24/7</strong>
+        <small>Indodax spot</small>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">DATA SOURCE</span>
+        <strong>Indodax</strong>
+        <small>Public OHLC history</small>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">SELECTED PAIR</span>
+        <strong id="metricPair">BTC/IDR</strong>
+        <small id="metricInterval">Timeframe 5 menit</small>
+      </article>
+      <article class="metric-card">
+        <span class="metric-label">LIVE EXECUTION</span>
+        <strong class="locked">LOCKED</strong>
+        <small>Auto Trade OFF</small>
+      </article>
+    </section>
+
+    <section class="chart-card" id="chart-panel">
+      <div class="card-heading">
+        <div>
+          <div class="heading-line"><h2>Market chart</h2><span class="data-badge"><i></i> Indodax OHLC</span></div>
+          <p class="muted">Candlestick price action dengan overlay EMA 9 dan EMA 21.</p>
+        </div>
+        <button class="refresh-button" id="refreshChart" type="button"><span aria-hidden="true">↻</span> Refresh data</button>
+      </div>
+
+      <div class="chart-controls">
+        <label class="select-field"><span>PAIR</span>
+          <select id="pairSelect" aria-label="Pilih pair">
+            <option value="BTCIDR">BTC / IDR</option>
+            <option value="ETHIDR">ETH / IDR</option>
+            <option value="SOLIDR">SOL / IDR</option>
+          </select>
+        </label>
+        <div class="timeframes" role="group" aria-label="Pilih timeframe">
+          <button type="button" data-interval="1m">1m</button>
+          <button type="button" data-interval="5m" class="selected">5m</button>
+          <button type="button" data-interval="15m">15m</button>
+          <button type="button" data-interval="30m">30m</button>
+          <button type="button" data-interval="1h">1H</button>
+          <button type="button" data-interval="4h">4H</button>
+          <button type="button" data-interval="1d">1D</button>
+        </div>
+      </div>
+
+      <div class="price-strip">
+        <div><span class="price-pair" id="pricePair">BTC/IDR</span><strong id="lastPrice">Memuat...</strong></div>
+        <div class="price-change" id="priceChange">Mengambil data candle</div>
+        <div class="last-update" id="lastUpdate">-</div>
+      </div>
+
+      <div class="chart-legend">
+        <span><i class="legend-candle"></i> Candlestick</span>
+        <span><i class="legend-ema9"></i> EMA 9</span>
+        <span><i class="legend-ema21"></i> EMA 21</span>
+        <span><i class="legend-volume"></i> Volume</span>
+      </div>
+      <div id="marketChart" class="chart-frame" aria-label="Grafik candlestick Indodax"></div>
+      <div class="chart-footer">
+        <span id="chartStatus" role="status" aria-live="polite">Menghubungkan ke market data...</span>
+        <span>OHLC · IDR</span>
+      </div>
+    </section>
+
+    <section class="lower-grid">
+      <article class="panel" id="watchlist">
+        <div class="card-heading">
+          <div><h2>Crypto Watchlist</h2><p class="muted">Pair yang tersedia pada preview ini.</p></div>
+          <span class="subtle-tag">SPOT IDR</span>
+        </div>
+        <div class="watchlist" id="watchlistItems">
+          <button class="watch-row active" type="button" data-pair="BTCIDR"><span class="coin-icon bitcoin">₿</span><span class="coin-name"><strong>Bitcoin</strong><small>BTC/IDR</small></span><span class="watch-action">Chart <b>↗</b></span></button>
+          <button class="watch-row" type="button" data-pair="ETHIDR"><span class="coin-icon ether">◆</span><span class="coin-name"><strong>Ethereum</strong><small>ETH/IDR</small></span><span class="watch-action">Chart <b>↗</b></span></button>
+          <button class="watch-row" type="button" data-pair="SOLIDR"><span class="coin-icon solana">S</span><span class="coin-name"><strong>Solana</strong><small>SOL/IDR</small></span><span class="watch-action">Chart <b>↗</b></span></button>
+        </div>
+      </article>
+
+      <article class="panel" id="exchange">
+        <div class="card-heading">
+          <div><h2>Exchange status</h2><p class="muted">Koneksi data market publik.</p></div>
+          <span class="subtle-tag">INDODAX</span>
+        </div>
+        <div class="exchange-row"><span>Public market API</span><strong class="connected"><i></i> Connected</strong></div>
+        <div class="exchange-row"><span>Account / private API</span><strong class="not-connected">Not connected</strong></div>
+        <div class="exchange-row"><span>Auto Trade</span><strong class="locked">OFF</strong></div>
+        <div class="exchange-row"><span>Live execution</span><strong class="locked">LOCKED</strong></div>
+        <p class="exchange-note">Preview ini hanya membaca data pasar publik. Tidak ada akses saldo, API secret, atau pengiriman order.</p>
+      </article>
+    </section>
+
+    <section class="preview-note">
+      <span class="note-icon">i</span>
+      <p><strong>Hosted preview mode.</strong> Chart publik Indodax, backtest, optimizer, dan Paper Trading dengan saldo virtual tersedia. Paper scanner berjalan saat halaman Paper Trading tetap terbuka. Engine scanner Python, notifikasi Telegram, dan koneksi Trade API privat belum diintegrasikan. Auto Trade tetap OFF.</p>
+    </section>
+
+    <footer class="footer">
+      <span>SignalTrade · Market workspace</span>
+      <span>TradingView Lightweight Charts™ / Copyright (с) 2025 TradingView, Inc. · <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView</a></span>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fa">
+  <title>Strategy Optimizer | SignalTrade</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/optimizer.css">
+  <script src="/optimizer.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="SignalTrade">
+      <span class="brand-mark">ST</span>
+      <span class="brand-copy"><strong>SignalTrade</strong><small>Market workspace</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Main navigation">
+      <a href="/">Overview</a>
+      <a href="/#chart-panel">Chart</a>
+      <a href="/#watchlist">Watchlist</a>
+      <a href="/backtest.html">Backtest</a>
+      <a class="active" href="/optimizer.html">Optimizer</a>
+      <a href="/paper.html">Paper Trading</a>
+      <a href="/live.html">Live Trade</a>
+    </nav>
+    <div class="top-right">
+      <span class="private-pill"><i></i> Historical comparison</span>
+      <span class="mode-pill">RESEARCH</span>
+    </div>
+  </header>
+
+  <main class="page optimizer-page">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">STRATEGY RESEARCH / FILTER TEST</p>
+        <h1>Strategy Optimizer</h1>
+        <p class="subtitle">Bandingkan baseline dengan filter EMA 200 dan ADX pada dataset Indodax yang sama.</p>
+      </div>
+      <div class="hero-status"><span class="live-dot"></span> Paper research only</div>
+    </section>
+
+    <section class="panel optimizer-parameter-panel">
+      <div class="section-heading">
+        <div><h2>Comparison parameters</h2><p class="muted">Satu kali unduh candle, tiga simulasi dengan data dan fee identik.</p></div>
+        <span class="subtle-tag">INDODAX SPOT</span>
+      </div>
+      <form id="optimizerForm">
+        <div class="optimizer-parameter-grid">
+          <label class="select-field"><span>PAIR</span>
+            <select id="optimizerPair">
+              <option value="BTCIDR">BTC / IDR</option>
+              <option value="ETHIDR">ETH / IDR</option>
+              <option value="SOLIDR">SOL / IDR</option>
+            </select>
+          </label>
+          <label class="select-field"><span>TIMEFRAME</span>
+            <select id="optimizerInterval">
+              <option value="1m">1 menit</option>
+              <option value="5m" selected>5 menit</option>
+              <option value="15m">15 menit</option>
+              <option value="30m">30 menit</option>
+              <option value="1h">1 jam</option>
+              <option value="4h">4 jam</option>
+              <option value="1d">1 hari</option>
+            </select>
+          </label>
+          <label class="select-field"><span>HISTORICAL PERIOD</span>
+            <select id="optimizerDays">
+              <option value="3">3 hari</option>
+              <option value="7" selected>7 hari</option>
+              <option value="14">14 hari</option>
+              <option value="30">30 hari</option>
+              <option value="60">60 hari</option>
+              <option value="90">90 hari</option>
+            </select>
+          </label>
+          <label class="number-field"><span>FEE BUY (%)</span>
+            <input id="optimizerFeeBuy" type="number" min="0" max="5" step="0.01" value="0">
+          </label>
+          <label class="number-field"><span>FEE SELL (%)</span>
+            <input id="optimizerFeeSell" type="number" min="0" max="5" step="0.01" value="0">
+          </label>
+          <button class="run-button" id="runOptimizer" type="submit"><span>▶</span> Compare strategies</button>
+        </div>
+      </form>
+      <p class="parameter-note">EMA 200 baru dievaluasi setelah tersedia minimal 200 candle pemanasan. Untuk pengujian yang lebih bermakna, gunakan periode yang cukup panjang dan fee aktual. Data 1m/5m dapat dibatasi oleh ketersediaan candle sumber.</p>
+    </section>
+
+    <div class="run-status" id="optimizerStatus" role="status" aria-live="polite">Belum ada perbandingan. Atur parameter, lalu jalankan eksperimen.</div>
+
+    <section class="optimizer-results" id="optimizerResults" hidden>
+      <div class="optimizer-results-heading">
+        <div>
+          <p class="eyebrow">SAME DATASET / SAME FEES</p>
+          <h2 id="optimizerResultTitle">BTC/IDR · 5 menit</h2>
+          <p class="muted" id="optimizerResultMeta">-</p>
+        </div>
+        <div class="optimizer-highest" id="highestResult">Belum ada hasil</div>
+      </div>
+
+      <div class="optimizer-warning" id="sampleWarning" hidden>
+        Hasil dengan kurang dari 30 closed trade merupakan sampel kecil. Jangan memilih konfigurasi hanya berdasarkan win rate dari sampel pendek.
+      </div>
+
+      <article class="panel comparison-panel">
+        <div class="section-heading">
+          <div><h2>Performance comparison</h2><p class="muted">Metrik dihitung dari closed trade setelah fee beli dan jual.</p></div>
+          <span class="subtle-tag">3 VARIANTS</span>
+        </div>
+        <div class="comparison-table-wrap">
+          <table class="comparison-table">
+            <thead>
+              <tr><th>METRIC</th><th>BASELINE</th><th>EMA 200</th><th>EMA 200 + ADX</th></tr>
+            </thead>
+            <tbody id="comparisonRows">
+              <tr><td colspan="4" class="empty-cell">Belum ada data pembanding.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <div class="variant-grid" id="variantCards"></div>
+
+      <article class="panel experiment-notes">
+        <div class="section-heading"><div><h2>Experiment rules</h2><p class="muted">Yang berbeda hanya filter tren dan momentum.</p></div></div>
+        <div class="experiment-rule-grid">
+          <div class="experiment-rule"><span>BASELINE</span><strong>EMA 9/21 + RSI 40–70 + Volume ≥ 1.5× MA20</strong><p>Aturan strategi yang sudah ada, tanpa filter tren tambahan.</p></div>
+          <div class="experiment-rule"><span>EMA 200</span><strong>Baseline + Close di atas EMA 200</strong><p>EMA 200 juga harus menanjak dibanding candle sebelumnya.</p></div>
+          <div class="experiment-rule"><span>EMA 200 + ADX</span><strong>EMA 200 naik + ADX 14 ≥ 20</strong><p>ADX menjadi filter kekuatan tren. ADX tidak menentukan arah tren.</p></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="disclaimer">
+      <strong>Catatan metodologi</strong>
+      <p>Ketiga varian menggunakan candle, rentang waktu, pair, fee, aturan entry, stop loss, TP1, dan TP2 yang sama. EMA/ADX dihitung hanya dari candle saat itu dan data sebelumnya. Filter EMA 200 memerlukan 200 candle pemanasan.</p>
+      <p>Backtest ini belum memodelkan spread, slippage, antrean order, latency, dan partial fill. Return merupakan penjumlahan sederhana tanpa compounding. Gunakan out-of-sample atau walk-forward testing sebelum menilai strategi. Tidak ada konfigurasi yang dijamin menghasilkan profit.</p>
+    </section>
+
+    <footer class="footer">
+      <span>SignalTrade · Strategy Research</span>
+      <span>Market data: Indodax · Auto Trade OFF · Live execution LOCKED</span>
+    </footer>
+  </main>
+</body>
+</html>

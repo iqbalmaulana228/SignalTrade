@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fa">
+  <title>Live Trade | SignalTrade</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/live.css">
+  <script src="/vendor/lightweight-charts.js" defer></script>
+  <script src="/live.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="SignalTrade">
+      <span class="brand-mark">ST</span>
+      <span class="brand-copy"><strong>SignalTrade</strong><small>Market workspace</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Main navigation">
+      <a href="/">Overview</a>
+      <a href="/backtest.html">Backtest</a>
+      <a href="/optimizer.html">Optimizer</a>
+      <a href="/paper.html">Paper Trading</a>
+      <a class="active" href="/live.html" aria-current="page">Live Trade</a>
+    </nav>
+    <div class="top-right">
+      <span class="private-pill"><i></i> Public market data</span>
+      <span class="mode-pill live-lock-pill">LIVE LOCKED</span>
+    </div>
+  </header>
+
+  <main class="page live-page">
+    <section class="hero live-hero">
+      <div>
+        <p class="eyebrow">EXECUTION WORKSPACE</p>
+        <h1>Live Trade</h1>
+        <p class="subtitle">Market monitor dan konfigurasi strategi dalam satu layar. Eksekusi order tetap dikunci sampai koneksi privat dan proteksi akun siap.</p>
+      </div>
+      <div class="live-hero-state" id="liveWorkspaceStatus"><span class="status-dot status-wait"></span><span>Memuat market feed...</span></div>
+    </section>
+
+    <section class="live-safety" aria-label="Live trading safety notice">
+      <div class="safety-mark">!</div>
+      <div>
+        <strong>LIVE EXECUTION LOCKED</strong>
+        <p>Chart menggunakan data pasar publik Indodax. Halaman ini belum membaca saldo akun dan belum mengirim order sungguhan. Semua kontrol transaksi dinonaktifkan.</p>
+      </div>
+      <a href="/paper.html">Buka Paper Trading</a>
+    </section>
+
+    <section class="live-workspace">
+      <div class="live-market-column">
+        <article class="panel live-chart-panel">
+          <div class="live-chart-header">
+            <div>
+              <div class="market-title-row">
+                <h2 id="marketPairTitle">BTC / IDR</h2>
+                <span class="market-kind">SPOT · INDODAX</span>
+              </div>
+              <div class="live-price-row">
+                <strong id="lastPrice">—</strong>
+                <span id="lastPriceMove" class="price-move">Menunggu tick pertama</span>
+              </div>
+              <p class="muted" id="chartUpdatedAt">Candlestick market · data publik</p>
+            </div>
+            <div class="feed-state" id="marketFeedState"><span class="feed-state-dot"></span><span>Connecting</span></div>
+          </div>
+
+          <div class="chart-toolbar">
+            <label class="live-select compact-select">
+              <span>MARKET</span>
+              <select id="chartPairSelect" aria-label="Pilih market chart">
+                <option value="BTCIDR">BTC / IDR</option>
+                <option value="ETHIDR">ETH / IDR</option>
+                <option value="SOLIDR">SOL / IDR</option>
+              </select>
+            </label>
+            <label class="live-select market-search-field">
+              <span>SEARCH IDR MARKET <small id="marketAvailability">Memuat daftar pair...</small></span>
+              <input id="marketSearch" type="search" placeholder="Cari BTC, XRP, Dogecoin..." autocomplete="off" spellcheck="false">
+            </label>
+            <div class="live-timeframes" role="group" aria-label="Chart timeframe">
+              <button type="button" data-interval="1m" class="selected" aria-pressed="true">1m</button>
+              <button type="button" data-interval="5m" aria-pressed="false">5m</button>
+              <button type="button" data-interval="15m" aria-pressed="false">15m</button>
+              <button type="button" data-interval="30m" aria-pressed="false">30m</button>
+              <button type="button" data-interval="1h" aria-pressed="false">1H</button>
+              <button type="button" data-interval="4h" aria-pressed="false">4H</button>
+            </div>
+            <button type="button" class="refresh-button live-refresh" id="refreshLiveChart"><span aria-hidden="true">↻</span> Refresh</button>
+          </div>
+
+          <div class="live-chart-stats">
+            <div><span id="lastPriceLabel">LAST CLOSE</span><strong id="chartLastTrade">—</strong></div>
+            <div><span>LIVE CANDLE</span><strong id="chartCandleChange">—</strong></div>
+            <div><span>EST. ORDER QTY</span><strong id="chartEstimatedQty">—</strong></div>
+          </div>
+
+          <div class="live-chart-wrap">
+            <div id="liveChart" role="img" aria-label="Live candlestick chart Indodax dengan EMA dan level referensi risiko"></div>
+            <div class="live-chart-overlay" id="chartLoading">Memuat data candle Indodax...</div>
+          </div>
+
+          <div class="live-chart-legend">
+            <span><i class="legend-up"></i> Naik</span>
+            <span><i class="legend-down"></i> Turun</span>
+            <span><i class="legend-fast"></i> EMA 5</span>
+            <span><i class="legend-slow"></i> EMA 13</span>
+            <span><i class="legend-entry"></i> Reference</span>
+            <span><i class="legend-risk"></i> Risk levels</span>
+          </div>
+          <div class="chart-footnote"><span>Chart diperbarui dari transaksi pasar WebSocket.</span><span id="lastTickTime">Last tick —</span></div>
+        </article>
+
+        <div class="live-market-lower">
+          <article class="panel market-tape-panel">
+            <div class="section-heading">
+              <div><h2>Recent market trades</h2><p class="muted">Transaksi terakhir dari public trade stream.</p></div>
+              <span class="feed-count" id="marketTickCount">0 ticks</span>
+            </div>
+            <div class="market-tape-table-wrap">
+              <table class="market-tape-table">
+                <thead><tr><th>SIDE</th><th>PRICE (IDR)</th><th>VOLUME</th><th>TIME</th></tr></thead>
+                <tbody id="marketTapeRows"><tr><td colspan="4" class="tape-empty">Menunggu data transaksi...</td></tr></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="panel execution-state-panel">
+            <div class="section-heading">
+              <div><h2>Execution readiness</h2><p class="muted">Status komponen sebelum live order diaktifkan.</p></div>
+            </div>
+            <div class="readiness-row"><span>Public market feed</span><strong id="publicFeedReadiness" class="readiness-pending">Connecting</strong></div>
+            <div class="readiness-row"><span>Private account API</span><strong class="readiness-blocked">Not connected</strong></div>
+            <div class="readiness-row"><span>Order signing service</span><strong class="readiness-blocked">Not configured</strong></div>
+            <div class="readiness-row"><span>Risk guard / kill switch</span><strong class="readiness-blocked">Not armed</strong></div>
+            <p class="readiness-note">Market feed aktif tidak berarti akun exchange sudah terhubung. Live order baru dapat dibuka setelah seluruh pemeriksaan ini lulus.</p>
+          </article>
+        </div>
+
+        <article class="panel live-positions-panel">
+          <div class="section-heading">
+            <div><h2>Live positions</h2><p class="muted">Posisi exchange sungguhan akan tampil di sini setelah private API tersedia.</p></div>
+            <span class="locked-tag">LOCKED</span>
+          </div>
+          <div class="positions-empty">
+            <strong>Belum ada koneksi akun live</strong>
+            <span>Belum ada saldo, open order, atau posisi yang dibaca dari akun Indodax.</span>
+          </div>
+        </article>
+      </div>
+
+      <aside class="live-config-column" aria-label="Trading configuration">
+        <section class="panel config-panel">
+          <div class="config-panel-head">
+            <div><p class="eyebrow">TRADE SETUP</p><h2>Strategy & risk</h2></div>
+            <span class="draft-status" id="setupSaveState">Draft</span>
+          </div>
+
+          <form id="liveSetupForm" novalidate>
+            <div class="config-section">
+              <div class="config-section-title"><span>01</span><strong>Market & strategy</strong></div>
+              <label class="live-field"><span>TRADING PAIR</span>
+                <select id="setupPair">
+                  <option value="BTCIDR">BTC / IDR</option>
+                  <option value="ETHIDR">ETH / IDR</option>
+                  <option value="SOLIDR">SOL / IDR</option>
+                </select>
+              </label>
+              <div class="market-liquidity-hint" id="selectedMarketMeta">Market IDR aktif diurutkan berdasarkan volume transaksi 24 jam.</div>
+              <label class="live-field"><span>STRATEGY</span>
+                <select id="setupStrategy">
+                  <option value="scalping">Scalping · Tick momentum</option>
+                  <option value="baseline">Baseline · EMA 9/21</option>
+                  <option value="ema200">EMA 200 · Trend filter</option>
+                  <option value="ema200_adx">EMA 200 + ADX 14</option>
+                  <option value="ema200_macd_structured">Structured · EMA 200 4H + MACD (research)</option>
+                </select>
+              </label>
+              <label class="live-field"><span>TIMEFRAME / CONTEXT</span>
+                <select id="setupInterval">
+                  <option value="1m">1 minute</option>
+                  <option value="5m">5 minutes</option>
+                  <option value="15m">15 minutes</option>
+                  <option value="30m">30 minutes</option>
+                  <option value="1h">1 hour</option>
+                  <option value="4h">4 hours</option>
+                </select>
+              </label>
+              <div class="strategy-explainer" id="strategyExplainer">Entry pada tick real-time, dengan EMA 5/13, RSI, momentum 15 detik, dan dominasi volume beli sebagai filter.</div>
+            </div>
+
+            <div class="config-section">
+              <div class="config-section-title"><span>02</span><strong>Order sizing</strong></div>
+              <label class="live-field"><span>ORDER VALUE (IDR)</span>
+                <input id="setupOrderSize" type="number" min="10000" step="10000" inputmode="numeric" value="100000">
+              </label>
+              <div class="input-hint">Nilai order per entry, sebelum fee exchange.</div>
+              <div class="order-estimate">
+                <div><span>Estimated quantity</span><strong id="estimatedQuantity">—</strong></div>
+                <div><span>Order value</span><strong id="estimatedOrderValue">Rp100.000</strong></div>
+                <div><span>Modeled loss at SL</span><strong id="estimatedLoss">—</strong></div>
+                <div><span>Per-trade risk budget</span><strong id="riskBudget">—</strong></div>
+              </div>
+            </div>
+
+            <div class="config-section">
+              <div class="config-section-title"><span>03</span><strong>Risk management</strong></div>
+              <label class="live-field"><span>RISK MODEL</span>
+                <select id="setupRiskModel">
+                  <option value="adaptive">Adaptive · ATR & strategy default</option>
+                  <option value="fixed">Fixed percentage</option>
+                </select>
+              </label>
+              <label class="live-field" id="fixedStopField" hidden><span>STOP DISTANCE (%)</span>
+                <input id="setupStopPct" type="number" min="0.05" max="10" step="0.05" value="0.75">
+              </label>
+              <div class="config-two-fields">
+                <label class="live-field"><span>TAKE PROFIT 1 (R)</span><input id="setupTp1R" type="number" min="0.25" max="10" step="0.05" value="1.25"></label>
+                <label class="live-field"><span>TAKE PROFIT 2 (R)</span><input id="setupTp2R" type="number" min="0.5" max="20" step="0.1" value="2"></label>
+              </div>
+              <div class="risk-preview">
+                <div><span>Reference stop</span><strong id="referenceStop">—</strong></div>
+                <div><span>Reference TP1</span><strong id="referenceTp1">—</strong></div>
+                <div><span>Reference TP2</span><strong id="referenceTp2">—</strong></div>
+                <small>Level dihitung sebagai preview dari harga terakhir, bukan order atau jaminan fill.</small>
+              </div>
+            </div>
+
+            <div class="config-section">
+              <div class="config-section-title"><span>04</span><strong>Account protection</strong></div>
+              <div class="config-two-fields">
+                <label class="live-field"><span>RISK PER TRADE (%)</span><input id="setupRiskPerTrade" type="number" min="0.1" max="10" step="0.1" value="1"></label>
+                <label class="live-field"><span>MAX DAILY LOSS (%)</span><input id="setupDailyLoss" type="number" min="0.1" max="100" step="0.1" value="3"></label>
+                <label class="live-field"><span>MAX OPEN POSITIONS</span>
+                  <select id="setupMaxPositions"><option value="1">1 position</option><option value="2">2 positions</option><option value="3">3 positions</option></select>
+                </label>
+              </div>
+              <label class="live-field"><span>ENTRY HANDLING</span>
+                <select id="setupEntryMode"><option value="manual">Manual confirmation</option><option value="signal">Strategy signal (future)</option></select>
+              </label>
+              <div class="protection-check"><span class="check-mark">✓</span><span>Require daily loss limit before enabling live execution</span></div>
+            </div>
+
+            <div class="config-section">
+              <div class="config-section-title"><span>05</span><strong>Cost assumptions</strong></div>
+              <div class="config-two-fields">
+                <label class="live-field"><span>FEE BUY (%)</span><input id="setupFeeBuy" type="number" min="0" max="5" step="0.01" value="0.1"></label>
+                <label class="live-field"><span>FEE SELL (%)</span><input id="setupFeeSell" type="number" min="0" max="5" step="0.01" value="0.1"></label>
+              </div>
+              <label class="live-field"><span>SLIPPAGE ASSUMPTION (%)</span><input id="setupSlippage" type="number" min="0" max="5" step="0.01" value="0.05"></label>
+              <div class="input-hint">Masukkan biaya sesuai level akun dan kondisi order exchange aktual.</div>
+            </div>
+
+            <div class="config-actions">
+              <button type="button" class="secondary-button" id="resetLiveSetup">Reset</button>
+              <button type="submit" class="run-button" id="saveLiveSetup">Save setup</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel live-order-panel">
+          <div class="order-panel-head"><div><h2>Order execution</h2><p class="muted">Real orders · Indodax spot</p></div><span class="locked-tag">DISABLED</span></div>
+          <div class="order-balance-row"><span>Available IDR balance</span><strong>Not connected</strong></div>
+          <div class="order-side-buttons">
+            <button type="button" class="live-buy-button" disabled>BUY MARKET</button>
+            <button type="button" class="live-sell-button" disabled>SELL MARKET</button>
+          </div>
+          <p class="execution-lock-note">Execution is disabled. No API key is connected, no order endpoint is configured, and no request can place a real trade.</p>
+          <div class="setup-review-message" id="setupReviewMessage" role="status" aria-live="polite" hidden></div>
+          <button type="button" class="review-setup-button" id="reviewLiveSetup">Review current setup</button>
+        </section>
+      </aside>
+    </section>
+
+    <footer class="footer">
+      <span>SignalTrade · Live Trade Workspace</span>
+      <span>Public market stream · Private execution unavailable · Auto Trade OFF</span>
+    </footer>
+  </main>
+</body>
+</html>

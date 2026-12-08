@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fa">
+  <title>Paper Trading | SignalTrade</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/paper.css">
+  <script src="/vendor/lightweight-charts.js" defer></script>
+  <script src="/paper.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="SignalTrade">
+      <span class="brand-mark">ST</span>
+      <span class="brand-copy"><strong>SignalTrade</strong><small>Market workspace</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Main navigation">
+      <a href="/">Overview</a>
+      <a href="/backtest.html">Backtest</a>
+      <a href="/optimizer.html">Optimizer</a>
+      <a class="active" href="/paper.html">Paper Trading</a>
+      <a href="/live.html">Live Trade</a>
+    </nav>
+    <div class="top-right">
+      <span class="private-pill"><i></i> Virtual account</span>
+      <span class="mode-pill">PAPER ONLY</span>
+    </div>
+  </header>
+
+  <main class="page paper-page">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">FORWARD TEST / MULTI-MARKET SIMULATION</p>
+        <h1>Paper Trading</h1>
+        <p class="subtitle">Pantau empat market sekaligus. Setiap pair punya chart, sinyal, posisi, dan exit sendiri dengan satu saldo virtual bersama.</p>
+      </div>
+      <div class="hero-status paper-status" id="engineStatus"><span class="live-dot"></span> Loading account</div>
+    </section>
+
+    <section class="paper-safety">
+      <strong>SIMULATION ONLY</strong>
+      <span>Mode ini hanya memakai saldo virtual. Tidak membaca saldo akun, tidak memakai API Secret, dan tidak mengirim order sungguhan. Feed berhenti saat halaman ditutup atau perangkat tidur.</span>
+    </section>
+
+    <section class="paper-chart-section">
+      <div class="chart-section-heading">
+        <div>
+          <h2>Multi-market monitor</h2>
+          <p class="muted" id="paperChartSubtitle">Empat chart 2 × 2 · Candle timeframe strategi · Tick Indodax</p>
+        </div>
+        <div class="chart-live-badge" id="chartFeedBadge"><span></span><strong id="chartFeedText">Waiting for market feeds</strong></div>
+      </div>
+      <div class="paper-chart-grid" id="paperChartGrid">
+        <div class="chart-loading-card">Memuat market dan chart...</div>
+      </div>
+    </section>
+
+    <section class="paper-metrics">
+      <article class="paper-metric"><span class="metric-label">STARTING CASH</span><strong id="startingCash">—</strong><small>Modal awal virtual</small></article>
+      <article class="paper-metric"><span class="metric-label">AVAILABLE CASH</span><strong id="availableCash">—</strong><small>Saldo yang belum dialokasikan</small></article>
+      <article class="paper-metric"><span class="metric-label">OPEN EXPOSURE</span><strong id="openExposure">—</strong><small>Modal pada posisi aktif</small></article>
+      <article class="paper-metric"><span class="metric-label">REALIZED P&L</span><strong id="realizedPnl">—</strong><small id="realizedReturn">Closed trades</small></article>
+      <article class="paper-metric"><span class="metric-label">WIN RATE</span><strong id="paperWinRate">—</strong><small id="paperTradeCount">Belum ada closed trade</small></article>
+    </section>
+
+    <section class="paper-layout">
+      <article class="panel paper-config-panel">
+        <div class="section-heading">
+          <div><h2>Portfolio setup</h2><p class="muted">Pilih empat market IDR berbeda. Ukuran order berlaku per posisi.</p></div>
+          <span class="subtle-tag">MAX 4 POSITIONS</span>
+        </div>
+        <form id="paperConfigForm">
+          <div class="paper-config-grid">
+            <label class="select-field"><span>MARKET 01</span><select id="paperPair1"></select></label>
+            <label class="select-field"><span>MARKET 02</span><select id="paperPair2"></select></label>
+            <label class="select-field"><span>MARKET 03</span><select id="paperPair3"></select></label>
+            <label class="select-field"><span>MARKET 04</span><select id="paperPair4"></select></label>
+            <label class="select-field"><span>TIMEFRAME</span>
+              <select id="paperInterval">
+                <option value="1m">1 menit</option>
+                <option value="5m" selected>5 menit</option>
+                <option value="15m">15 menit</option>
+                <option value="30m">30 menit</option>
+                <option value="1h">1 jam</option>
+                <option value="4h">4 jam</option>
+                <option value="1d">1 hari</option>
+              </select>
+            </label>
+            <label class="select-field"><span>STRATEGY</span>
+              <select id="paperStrategy">
+                <option value="baseline">Baseline · EMA 9/21 + RSI + Volume</option>
+                <option value="scalping">Scalping · Tick Momentum + EMA 5/13</option>
+                <option value="ema200">EMA 200 trend filter</option>
+                <option value="ema200_adx">EMA 200 + ADX 14 ≥ 20</option>
+                <option value="ema200_macd_structured">Structured · EMA 200 4H + MACD 12/26/9 (experimental)</option>
+              </select>
+            </label>
+            <label class="number-field"><span>STARTING CASH (IDR)</span><input id="paperStartingCash" type="number" min="100000" step="100000" value="10000000"></label>
+            <label class="number-field"><span>ORDER SIZE PER PAIR (IDR)</span><input id="paperTradeSize" type="number" min="10000" step="10000" value="1000000"></label>
+            <label class="number-field"><span>FEE BUY (%)</span><input id="paperFeeBuy" type="number" min="0" max="5" step="0.01" value="0.1"></label>
+            <label class="number-field"><span>FEE SELL (%)</span><input id="paperFeeSell" type="number" min="0" max="5" step="0.01" value="0.1"></label>
+            <label class="number-field"><span>SLIPPAGE (%)</span><input id="paperSlippage" type="number" min="0" max="5" step="0.01" value="0.05"></label>
+          </div>
+          <div class="paper-form-actions">
+            <button class="secondary-button" id="savePaperConfig" type="button">Save setup</button>
+            <button class="run-button" id="startPaper" type="button">▶ Start paper</button>
+            <button class="pause-button" id="pausePaper" type="button" disabled>Pause</button>
+          </div>
+        </form>
+        <p class="paper-setup-note" id="paperSetupNote">Saldo digunakan bersama. Maksimal satu posisi per pair dan empat posisi aktif total. Entry hanya terjadi jika sinyal masing-masing pair lolos filter dan saldo mencukupi.</p>
+      </article>
+
+      <article class="panel paper-control-panel">
+        <div class="section-heading"><div><h2>Engine monitor</h2><p class="muted">Status portfolio dan market feed.</p></div></div>
+        <div class="engine-indicator" id="engineIndicator"><span></span><strong>Paused</strong></div>
+        <div class="engine-readout"><span>Selected markets</span><strong id="selectedMarkets">—</strong></div>
+        <div class="engine-readout"><span>Strategy</span><strong id="selectedStrategy">Baseline</strong></div>
+        <div class="engine-readout"><span>Active positions</span><strong id="activePosition">0 / 4</strong></div>
+        <div class="engine-readout"><span>Market feeds</span><strong id="marketFeedStatus" class="feed-off">Not connected</strong></div>
+        <div class="engine-readout"><span>Last scan</span><strong id="lastScan">Belum berjalan</strong></div>
+        <div class="engine-readout"><span>Last candle</span><strong id="lastCandle">Belum ada</strong></div>
+        <button class="refresh-button scan-now-button" id="scanNow" type="button" disabled><span>↻</span> Scan all markets</button>
+        <div class="scan-status" id="paperStatus" role="status" aria-live="polite">Memuat status akun simulasi...</div>
+      </article>
+    </section>
+
+    <section class="paper-active-section">
+      <div class="section-heading">
+        <div><h2>Active portfolio positions</h2><p class="muted">Masing-masing pair mengelola entry, TP, SL, break-even, dan time stop sendiri.</p></div>
+        <span class="subtle-tag">MAX 1 / PAIR</span>
+      </div>
+      <div class="active-position-grid" id="activePositions">
+        <div class="active-empty">Belum ada pending order atau posisi terbuka.</div>
+      </div>
+    </section>
+
+    <section class="panel paper-history-panel">
+      <div class="section-heading">
+        <div><h2>Closed trade history</h2><p class="muted" id="paperHistoryMeta">Maksimal 100 transaksi terakhir dari seluruh market.</p></div>
+        <div class="history-actions">
+          <button class="pause-button" id="resetPaper" type="button">Reset simulation</button>
+          <button class="refresh-button" id="refreshPaper" type="button"><span>↻</span> Refresh</button>
+        </div>
+      </div>
+      <div class="paper-table-wrap">
+        <table class="paper-table">
+          <thead><tr><th>ENTRY TIME</th><th>PAIR</th><th>STRATEGY</th><th>ENTRY</th><th>EXIT AVG</th><th>EXIT REASON</th><th>FEES</th><th>NET P&L</th></tr></thead>
+          <tbody id="paperTradeRows"><tr><td colspan="8" class="empty-cell">Belum ada closed trade.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="paper-methodology">
+      <strong>Portfolio execution rules</strong>
+      <p>Empat pair dipantau secara independen dalam satu akun virtual. Maksimal satu posisi per pair dan saldo bersama menjadi batas exposure. Structured EMA 200 + MACD membagi ukuran order per pair menjadi tiga tranche nominal yang sama; tranche tambahan hanya masuk pada harga lebih rendah. Target gabungan 0,25R untuk satu atau dua tranche dan 0,5R setelah tranche ketiga, dengan stop tetap di bawah EMA 200 4H. Semua hasil, fee, slippage, dan P&L adalah simulasi, bukan jaminan hasil trading.</p>
+    </section>
+  </main>
+</body>
+</html>

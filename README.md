@@ -151,3 +151,10 @@ Backtest tidak memodelkan seluruh kondisi order book, partial fill, slippage, an
 - [Indodax Trade API 2.0 Public](https://github.com/btcid/indodax-official-api-docs/blob/master/INDODAX-TradeAPI-2-Public.md)
 - [Indodax Trade API 2.0 Private](https://github.com/btcid/indodax-official-api-docs/blob/master/INDODAX-TradeAPI-2-Private.md)
 - [Indodax API Key Guide](https://help.indodax.com/hc/id/articles/5315217255833-Bagaimana-Cara-Mengintegrasikan-API-INDODAX)
+## Hosted dashboard source (Hatchable)
+
+The separate browser-based trading workspace is mirrored in [`hatchable-dashboard/`](hatchable-dashboard/README.md).
+
+This directory is a source snapshot of **SignalTrade Preview v28**. It contains its own `api/`, `lib/`, `migrations/`, and `public/` folders. Keep this runtime separate from the Python FastAPI scanner at the repository root: the Hatchable endpoints use the Hatchable database/runtime and are not served by the root Uvicorn application.
+
+The hosted workspace includes Indodax market discovery, historical backtesting with fee/slippage assumptions, multi-market Paper Trading, and a Live Trade configuration screen. Live order submission remains locked; the dashboard source does not contain an enabled live execution flow.

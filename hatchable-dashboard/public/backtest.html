@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fa">
+  <title>Backtest | SignalTrade</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/backtest.css">
+  <script src="/vendor/lightweight-charts.js"></script>
+  <script src="/backtest.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="SignalTrade">
+      <span class="brand-mark">ST</span>
+      <span class="brand-copy"><strong>SignalTrade</strong><small>Market workspace</small></span>
+    </a>
+    <nav class="nav-links" aria-label="Main navigation">
+      <a href="/">Overview</a>
+      <a href="/#chart-panel">Chart</a>
+      <a href="/#watchlist">Watchlist</a>
+      <a class="active" href="/backtest.html">Backtest</a>
+      <a href="/optimizer.html">Optimizer</a>
+      <a href="/paper.html">Paper Trading</a>
+      <a href="/live.html">Live Trade</a>
+    </nav>
+    <div class="top-right">
+      <span class="private-pill"><i></i> Historical simulation</span>
+      <span class="mode-pill">PAPER</span>
+    </div>
+  </header>
+
+  <main class="page backtest-page">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">STRATEGY RESEARCH</p>
+        <h1>Strategy Backtest</h1>
+        <p class="subtitle">Uji aturan SignalTrade pada candle historis Indodax sebelum mempertimbangkan trading live.</p>
+      </div>
+      <div class="hero-status"><span class="live-dot"></span> Historical OHLC</div>
+    </section>
+
+    <section class="panel parameter-panel">
+      <div class="section-heading">
+        <div><h2>Backtest parameters</h2><p class="muted">Pilih market, periode historis, dan biaya transaksi.</p></div>
+        <span class="subtle-tag">INDODAX SPOT</span>
+      </div>
+      <form id="backtestForm">
+        <div class="parameter-grid">
+          <label class="select-field"><span>PAIR</span>
+            <select id="pair">
+              <option value="BTCIDR">BTC / IDR</option>
+              <option value="ETHIDR">ETH / IDR</option>
+              <option value="SOLIDR">SOL / IDR</option>
+            </select>
+          </label>
+          <label class="select-field"><span>STRATEGY</span>
+            <select id="strategy">
+              <option value="baseline" selected>Baseline · EMA 9/21 + RSI + Volume</option>
+              <option value="ema200_macd_structured">Structured · EMA 200 4H + MACD 12/26/9 (experimental)</option>
+            </select>
+          </label>
+          <label class="select-field"><span>TIMEFRAME</span>
+            <select id="interval">
+              <option value="1m">1 menit</option>
+              <option value="5m" selected>5 menit</option>
+              <option value="15m">15 menit</option>
+              <option value="30m">30 menit</option>
+              <option value="1h">1 jam</option>
+              <option value="4h">4 jam</option>
+              <option value="1d">1 hari</option>
+            </select>
+          </label>
+          <label class="select-field"><span>HISTORICAL PERIOD</span>
+            <select id="days">
+              <option value="3">3 hari</option>
+              <option value="7" selected>7 hari</option>
+              <option value="14">14 hari</option>
+              <option value="30">30 hari</option>
+              <option value="60">60 hari</option>
+              <option value="90">90 hari</option>
+            </select>
+          </label>
+          <label class="number-field"><span>FEE BUY (%)</span>
+            <input id="feeBuy" type="number" min="0" max="5" step="0.01" value="0.1">
+          </label>
+          <label class="number-field"><span>FEE SELL (%)</span>
+            <input id="feeSell" type="number" min="0" max="5" step="0.01" value="0.1">
+          </label>
+          <label class="number-field"><span>SLIPPAGE PER SIDE (%)</span>
+            <input id="slippage" type="number" min="0" max="5" step="0.01" value="0.05">
+          </label>
+          <button class="run-button" id="runBacktest" type="submit"><span>▶</span> Run backtest</button>
+        </div>
+      </form>
+      <p class="parameter-note">Model biaya default 0,1% per sisi dan slippage 0,05% per sisi, dapat diubah sesuai level akun dan kondisi order. Structured hanya mendukung 5m, 15m, atau 30m; bias tren memakai candle 4H yang sudah tutup dan butuh warm-up EMA 200.</p>
+    </section>
+
+    <div class="run-status" id="runStatus" role="status" aria-live="polite">Belum ada simulasi. Atur parameter, lalu jalankan backtest.</div>
+
+    <section class="results-section" id="results" hidden>
+      <div class="results-heading">
+        <div><p class="eyebrow">PERFORMANCE SUMMARY</p><h2 id="resultTitle">BTC/IDR · 5 menit</h2><p class="muted" id="resultMeta">-</p></div>
+        <button class="refresh-button" id="exportCsv" type="button" disabled>↓ Export CSV</button>
+      </div>
+
+      <div class="result-metrics">
+        <article class="result-metric"><span class="metric-label">CLOSED TRADES</span><strong id="mTrades">-</strong><small id="mSignals">Signals generated: -</small></article>
+        <article class="result-metric"><span class="metric-label">WIN RATE</span><strong id="mWinRate">-</strong><small>Trade return bersih positif</small></article>
+        <article class="result-metric"><span class="metric-label">AVERAGE R</span><strong id="mAvgR">-</strong><small>Risk/reward per trade</small></article>
+        <article class="result-metric"><span class="metric-label">TOTAL NET RETURN</span><strong id="mNet">-</strong><small>Akumulasi sederhana, tanpa compounding</small></article>
+        <article class="result-metric"><span class="metric-label">PROFIT FACTOR</span><strong id="mProfitFactor">-</strong><small>Gross profit / gross loss</small></article>
+        <article class="result-metric"><span class="metric-label">MAX DRAWDOWN</span><strong id="mDrawdown">-</strong><small>Kurva return kumulatif</small></article>
+      </div>
+
+      <article class="panel equity-panel">
+        <div class="section-heading"><div><h2>Equity curve</h2><p class="muted">Akumulasi return bersih trade yang sudah ditutup.</p></div><span class="subtle-tag">NON-COMPOUND</span></div>
+        <div id="equityChart" class="equity-chart"></div>
+        <div class="equity-footer"><span id="equitySummary">Menunggu data trade.</span><span>Net return (%)</span></div>
+      </article>
+
+      <div class="position-notes" id="positionNotes"></div>
+
+      <article class="panel trades-panel">
+        <div class="section-heading"><div><h2>Trade history</h2><p class="muted" id="tradeCount">Daftar trade tertutup.</p></div><span class="subtle-tag">MAX 150 ROWS</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Entry time</th><th>Exit time</th><th>Pair</th><th>Entry</th>
+              <th>Exit result</th><th>Gross R</th><th>Net return</th>
+            </tr></thead>
+            <tbody id="tradeRows"><tr><td colspan="7" class="empty-cell">Belum ada trade tertutup.</td></tr></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel rules-panel">
+        <div class="section-heading"><div><h2>Strategy rules</h2><p class="muted">Parameter indikator yang dipakai dalam simulasi.</p></div></div>
+        <div class="rules-grid" id="strategyRules"></div>
+      </article>
+    </section>
+
+    <section class="disclaimer">
+      <strong>Catatan metodologi</strong>
+      <p>Backtest ini mengikuti aturan SignalTrade: sinyal pada candle tertutup, entry di entry_high jika low menyentuh level maksimal 6 candle berikutnya, TP1 menjual 50%, dan CL diprioritaskan ketika TP dan CL tersentuh pada candle yang sama. Posisi yang masih terbuka di akhir data ditampilkan terpisah dan tidak dihitung sebagai closed trade.</p>
+      <p>Return total menjumlahkan return per trade tanpa compounding dan bukan simulasi portofolio berdasarkan nominal modal. Slippage, spread, antrean order, partial fill, dan latency tidak dimodelkan. Hasil historis bukan jaminan hasil live.</p>
+    </section>
+
+    <footer class="footer">
+      <span>SignalTrade · Strategy Research</span>
+      <span>Market data: Indodax · Chart: TradingView Lightweight Charts™</span>
+    </footer>
+  </main>
+</body>
+</html>

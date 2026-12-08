@@ -1,0 +1,44 @@
+.optimizer-page{max-width:1480px}
+.optimizer-parameter-panel{margin-bottom:12px}
+.optimizer-parameter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.optimizer-parameter-grid .select-field,.optimizer-parameter-grid .number-field{min-width:0;display:grid;gap:6px}
+.optimizer-parameter-grid .select-field span,.optimizer-parameter-grid .number-field span{color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.08em}
+.optimizer-parameter-grid select,.optimizer-parameter-grid input{width:100%;height:40px;padding:7px 10px;border:1px solid #d7dee8;border-radius:8px;background:#fff;color:var(--strong);font-size:12px;font-weight:650}
+.optimizer-parameter-grid .run-button{align-self:end}
+.optimizer-results[hidden]{display:none}
+.optimizer-results-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:25px 0 14px}
+.optimizer-results-heading h2{margin:0;color:var(--strong);font-size:22px;letter-spacing:-.035em}
+.optimizer-highest{padding:10px 13px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--strong);font-size:11px;font-weight:700}
+.optimizer-warning{margin:0 0 14px;padding:11px 13px;border:1px solid #ead7ad;border-radius:9px;background:#fffaf0;color:#87621a;font-size:11px;line-height:1.6}
+.comparison-panel{margin-bottom:14px}
+.comparison-table-wrap{overflow:auto}
+.comparison-table{width:100%;min-width:680px;border-collapse:collapse}
+.comparison-table th,.comparison-table td{padding:12px 13px;border-bottom:1px solid #edf0f4;text-align:right;font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.comparison-table th{color:#8792a2;font-size:9px;font-weight:800;letter-spacing:.07em}
+.comparison-table th:first-child,.comparison-table td:first-child{text-align:left;color:var(--muted)}
+.comparison-table td:not(:first-child){color:var(--strong);font-weight:700}
+.comparison-table tr:last-child td{border-bottom:0}
+.comparison-table .metric-positive{color:var(--green)!important}
+.comparison-table .metric-negative{color:var(--red)!important}
+.variant-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:15px}
+.variant-card{min-width:0;padding:15px;border:1px solid var(--line);border-radius:11px;background:white;box-shadow:var(--shadow)}
+.variant-card h3{margin:0;color:var(--strong);font-size:14px}
+.variant-card .variant-description{min-height:35px;margin:6px 0 12px;color:var(--muted);font-size:10px;line-height:1.55}
+.variant-card .variant-kpis{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.variant-kpi{padding:9px;border:1px solid #eef1f5;border-radius:8px;background:#fbfcfe}
+.variant-kpi span{display:block;color:var(--muted);font-size:9px}
+.variant-kpi strong{display:block;margin-top:5px;color:var(--strong);font-size:15px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.variant-kpi strong.positive{color:var(--green)}
+.variant-kpi strong.negative{color:var(--red)}
+.variant-sample{margin:11px 0 0;padding-top:9px;border-top:1px solid #edf0f4;color:var(--muted);font-size:10px;line-height:1.5}
+.variant-sample.low{color:#9a6b16}
+.experiment-notes{margin-bottom:15px}
+.experiment-rule-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.experiment-rule{padding:12px;border:1px solid #edf0f4;border-radius:9px;background:#fbfcfe}
+.experiment-rule span{color:#8994a3;font-size:9px;font-weight:800;letter-spacing:.08em}
+.experiment-rule strong{display:block;margin-top:6px;color:var(--strong);font-size:11px;line-height:1.5}
+.experiment-rule p{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:1.55}
+.optimizer-page .disclaimer{margin-top:15px}
+@media(max-width:900px){.optimizer-parameter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.variant-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.optimizer-parameter-panel,.comparison-panel,.experiment-notes{padding:14px 12px}.optimizer-parameter-grid{grid-template-columns:1fr 1fr;gap:10px}.optimizer-parameter-grid .run-button{grid-column:1/-1}.optimizer-results-heading{align-items:flex-start;flex-direction:column}.variant-grid,.experiment-rule-grid{grid-template-columns:1fr}.variant-card .variant-description{min-height:0}}
+@media(max-width:400px){.optimizer-parameter-grid{grid-template-columns:1fr}.optimizer-parameter-grid .run-button{grid-column:auto}}
